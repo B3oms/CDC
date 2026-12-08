@@ -40,14 +40,9 @@ class RecommendedController extends Controller
     public function convert($id)
     {
         $recommended    = RecommendedBeneficiary::findOrFail($id);
-        $barangays      = Barangay::all();
-        $municipalities = Municipality::with('barangays')->get();
 
-        return view('staff.beneficiaries.create', [
-            'barangays'      => $barangays,
-            'municipalities' => $municipalities,
-            'prefill'        => $recommended,
-            'recommended_id' => $recommended->id,
+        return redirect()->route('staff.beneficiaries.consent', [
+            'recommended_id' => $recommended->id
         ]);
     }
 

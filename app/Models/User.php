@@ -51,4 +51,9 @@ class User extends Authenticatable
     {
         return $this->hasOne(Beneficiary::class);
     }
+
+    public function inventoryDisposals()
+    {
+        return $this->hasMany(InventoryDisposal::class, 'disposed_by');
+    }
 }

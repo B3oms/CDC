@@ -1,6 +1,6 @@
 @extends('staff.layouts.app')
 @section('title', 'Create Relief Event')
-@section('breadcrumb', 'Create Event')
+@section('breadcrumb', 'Relief Events')
 
 @section('content')
 

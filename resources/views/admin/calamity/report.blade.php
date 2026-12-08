@@ -1,5 +1,6 @@
 @extends('admin.layouts.app')
 @section('title', 'Calamity Report')
+@section('breadcrumb', 'Calamity Assessment')
 
 @section('content')
 <div class="dash-header">

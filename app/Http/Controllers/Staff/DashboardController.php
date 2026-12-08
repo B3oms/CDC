@@ -8,6 +8,7 @@ use App\Models\ReliefEvent;
 use App\Models\Calamity;
 use App\Models\Barangay;
 use App\Models\Municipality;
+use App\Models\Inventory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
@@ -61,10 +62,22 @@ class DashboardController extends Controller
 
         $activeCalamity = Calamity::where('status', 'Open')->latest()->first();
 
+        $lowStockItems = Inventory::available()
+            ->where('quantity', '<=', 100)
+            ->with('item.subcategory.category')
+            ->get();
+        $lowStockCount = $lowStockItems->count();
+
+        $expiringItems = Inventory::expiringWithin(30)
+            ->with('item.subcategory.category')
+            ->get();
+        $expiringCount = $expiringItems->count();
+
         return view('staff.dashboard', compact(
             'barangayCount', 'municipalityCount', 'regionCount',
             'staff', 'upcomingEvents', 'completedEvents',
-            'yearlyData', 'monthlyData', 'yearlyTrendLabels', 'yearlyTrendValues', 'activeCalamity'
+            'yearlyData', 'monthlyData', 'yearlyTrendLabels', 'yearlyTrendValues', 'activeCalamity',
+            'lowStockItems', 'lowStockCount', 'expiringItems', 'expiringCount'
         ));
     }
 

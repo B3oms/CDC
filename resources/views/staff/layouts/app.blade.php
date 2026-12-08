@@ -33,8 +33,146 @@
     margin: 0 auto;
 }
 
+.admin-module-strip {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.75rem 1.5rem;
+    background: #fff;
+    flex: 0 0 auto;
+    border-bottom: 1px solid #e5e7eb;
+    overflow: visible;
+}
+
+.admin-module-card {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    min-width: 0;
+    position: relative;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-top: 3px solid #1a3d1f;
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    text-decoration: none;
+    color: #1a3d1f;
+    box-shadow: none;
+}
+
+.admin-module-card:hover {
+    background: #fff;
+    border-color: #1a3d1f;
+    border-top-color: #1a3d1f;
+    color: #1a3d1f;
+    z-index: 20;
+}
+
+.admin-module-card:hover .admin-module-title,
+.admin-module-card:hover .admin-module-icon {
+    color: #1a3d1f;
+}
+
+.admin-module-card.active {
+    background: #1a3d1f;
+    border-color: #1a3d1f;
+    color: #fff;
+}
+
+.admin-module-card.active:hover {
+    background: #1a3d1f;
+    color: #fff;
+}
+
+.admin-module-card.active:hover .admin-module-title {
+    color: #fff;
+}
+
+.admin-module-card::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 240px;
+    padding: 0.45rem 0.65rem;
+    background: #1a3d1f;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    border-radius: 6px;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 30;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.admin-module-card:hover::after,
+.admin-module-card:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+.admin-module-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #eaf3de;
+    color: #1a3d1f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    border: 1px solid #c8e6c9;
+}
+
+.admin-module-card.active .admin-module-icon {
+    background: #fff;
+    color: #1a3d1f;
+    border-color: #fff;
+}
+
+.admin-module-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: inherit;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+    .admin-module-strip {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-module-card {
+        flex: 0 0 auto;
+        padding: 0.65rem 0.85rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-module-strip {
+        padding: 0.75rem 1rem;
+    }
+}
+
 </style>
 @stack('styles')
+@include('partials.page-header-styles')
 </head>
 <body>
 
@@ -42,10 +180,7 @@
     <!-- Sidebar -->
     <aside class="sidebar">
         <div class="logo">
-            <a href="{{ route('staff.dashboard') }}" style="color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;">
-                <img src="{{ asset('images/images-5.jpeg') }}" alt="SPUP-CDC Logo" style="height:40px;width:auto;border-radius:50%;object-fit:cover;">
-                <span>SPUP-CDC</span>
-            </a>
+            @include('partials.brand-logo', ['href' => route('staff.dashboard')])
         </div>
         
         <nav>
@@ -54,27 +189,6 @@
             <a href="{{ route('staff.dashboard') }}"
                 class="{{ request()->routeIs('staff.dashboard') ? 'active' : '' }}">
                 <i class="fas fa-tachometer-alt"></i> Dashboard
-            </a>
-            <a href="{{ route('staff.beneficiaries.index') }}"
-                class="{{ request()->routeIs('staff.beneficiaries.*') ? 'active' : '' }}">
-                <i class="fas fa-users"></i> Beneficiaries
-            </a>
-            <a href="{{ route('staff.inventory.index') }}"
-                class="{{ request()->routeIs('staff.inventory.*') ? 'active' : '' }}">
-                <i class="fas fa-boxes"></i> Inventory
-            </a>
-            <a href="{{ route('staff.relief.index') }}"
-                class="{{ request()->routeIs('staff.relief.*') ? 'active' : '' }}"
-                style="display: block !important; visibility: visible !important;">
-                <i class="fas fa-hands-helping"></i> Relief Monitor
-            </a>
-            <a href="{{ route('staff.calamities.index') }}"
-                class="{{ request()->routeIs('staff.calamities.*') ? 'active' : '' }}">
-                <i class="fas fa-exclamation-triangle"></i> Calamity Meter
-            </a>
-            <a href="{{ route('staff.locations.index') }}"
-                class="{{ request()->routeIs('staff.locations.*') ? 'active' : '' }}">
-                <i class="fas fa-map-marker-alt"></i> Barangay Partners
             </a>
             <a href="{{ route('staff.recommended.index') }}"
                 class="{{ request()->routeIs('staff.recommended.*') ? 'active' : '' }}">
@@ -126,7 +240,7 @@
                     <i class="fas fa-bars"></i>
                 </button>
                 <div class="breadcrumb-nav">
-                    @yield('breadcrumb', 'Dashboard')
+                    @include('partials.top-breadcrumb')
                 </div>
             </div>
             
@@ -150,34 +264,46 @@
                         </div>
                     </div>
                 </div>
-                
-                <!-- Quick Actions -->
-                <div class="quick-actions">
-                    <button class="quick-action-btn" onclick="toggleQuickActions()">
-                        <i class="fas fa-plus"></i>
-                    </button>
-                    <div class="quick-actions-dropdown" id="quickActionsDropdown">
-                        <a href="{{ route('staff.beneficiaries.create') }}" class="quick-action-item">
-                            <i class="fas fa-users"></i> Beneficiaries
-                        </a>
-                        <a href="{{ route('staff.location-requests.create') }}" class="quick-action-item">
-                            <i class="fas fa-map-marker-alt"></i> Location Request
-                        </a>
-                        <a href="{{ route('staff.relief.create') }}" class="quick-action-item">
-                            <i class="fas fa-hand-holding-heart"></i> Relief Event
-                        </a>
-                        @if(Route::has('calamities.create'))
-                        <a href="{{ route('calamities.create') }}" class="quick-action-item">
-                            <i class="fas fa-bolt"></i> Calamity Meter
-                        </a>
-                        @endif
-                        <a href="#" class="quick-action-item" onclick="alert('Inventory management coming soon!')">
-                            <i class="fas fa-box"></i> Inventory
-                        </a>
-                    </div>
-                </div>
             </div>
         </header>
+
+        <nav class="admin-module-strip" aria-label="Staff modules">
+            <a href="{{ route('staff.beneficiaries.index') }}"
+                class="admin-module-card {{ request()->routeIs('staff.beneficiaries.*') ? 'active' : '' }}"
+                data-tip="Management and verification of registered beneficiaries."
+                aria-label="Beneficiaries. Management and verification of registered beneficiaries.">
+                <span class="admin-module-icon"><i class="fas fa-users"></i></span>
+                <span class="admin-module-title">Beneficiaries</span>
+            </a>
+            <a href="{{ route('staff.inventory.index') }}"
+                class="admin-module-card {{ request()->routeIs('staff.inventory.*') ? 'active' : '' }}"
+                data-tip="Management of relief goods, quantities, and expiration dates."
+                aria-label="Inventory. Management of relief goods, quantities, and expiration dates.">
+                <span class="admin-module-icon"><i class="fas fa-boxes"></i></span>
+                <span class="admin-module-title">Inventory</span>
+            </a>
+            <a href="{{ route('staff.relief.index') }}"
+                class="admin-module-card {{ request()->routeIs('staff.relief.*') ? 'active' : '' }}"
+                data-tip="Management of active and past relief distribution events."
+                aria-label="Relief Events. Management of active and past relief distribution events.">
+                <span class="admin-module-icon"><i class="fas fa-hands-helping"></i></span>
+                <span class="admin-module-title">Relief Events</span>
+            </a>
+            <a href="{{ route('staff.calamities.index') }}"
+                class="admin-module-card {{ request()->routeIs('staff.calamities.*') ? 'active' : '' }}"
+                data-tip="Track and manage calamity events and assessments."
+                aria-label="Calamity Assessment. Track and manage calamity events and assessments.">
+                <span class="admin-module-icon"><i class="fas fa-exclamation-triangle"></i></span>
+                <span class="admin-module-title">Calamity Assessment</span>
+            </a>
+            <a href="{{ route('staff.locations.index') }}"
+                class="admin-module-card {{ request()->routeIs('staff.locations.*') || request()->routeIs('staff.staff.locations.*') ? 'active' : '' }}"
+                data-tip="Submit requests for new municipalities and barangays."
+                aria-label="Location Request. Submit requests for new municipalities and barangays.">
+                <span class="admin-module-icon"><i class="fas fa-map-marker-alt"></i></span>
+                <span class="admin-module-title">Location Request</span>
+            </a>
+        </nav>
 
         <!-- Main Content -->
         <main class="main-content">
@@ -218,27 +344,6 @@ function toggleNotifications() {
     // Close dropdown when clicking outside
     document.addEventListener('click', function closeDropdown(e) {
         if (!e.target.closest('.notifications')) {
-            dropdown.classList.remove('show');
-            document.removeEventListener('click', closeDropdown);
-        }
-    });
-}
-
-// Toggle Quick Actions
-function toggleQuickActions() {
-    const dropdown = document.getElementById('quickActionsDropdown');
-    const notifDropdown = document.getElementById('notificationDropdown');
-    
-    // Close notifications if open
-    if (notifDropdown.classList.contains('show')) {
-        notifDropdown.classList.remove('show');
-    }
-    
-    dropdown.classList.toggle('show');
-    
-    // Close dropdown when clicking outside
-    document.addEventListener('click', function closeDropdown(e) {
-        if (!e.target.closest('.quick-actions')) {
             dropdown.classList.remove('show');
             document.removeEventListener('click', closeDropdown);
         }

@@ -4,7 +4,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Inventory</h1>
+    <div class="dash-header-content">
+        <h1>Inventory</h1>
+        <p class="page-description">Manage relief goods, quantities, and expiration dates.</p>
+    </div>
     <div class="dash-header-actions">
         <form method="GET" action="{{ route('admin.inventory.index') }}" class="header-search-form">
             <div class="header-search-container">
@@ -25,6 +28,9 @@
             </div>
         </form>
         <x-pdf-export-dropdown export-onclick="exportPdf()" :landscape-default="true" />
+        <a href="{{ route('admin.inventory.disposal.history') }}" class="btn-secondary">
+            <i class="fas fa-trash-alt"></i> Disposal History
+        </a>
         <a href="{{ route('admin.inventory.category.create') }}" class="btn-primary">+ Add Category</a>
     </div>
 </div>
@@ -94,6 +100,7 @@
                         <th>Expiration Date</th>
                         <th>Days Until Expiry</th>
                         <th>Quantity</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -121,19 +128,24 @@
                                 $expirationDate = \Carbon\Carbon::parse($inventory->expiration_date);
                                 $daysUntil = (int) $expirationDate->diffInDays(\Carbon\Carbon::now(), false);
                                 if ($daysUntil < 0) {
-                                    $daysText = abs($daysUntil) . ' days ago (Expired)';
+                                    $daysText = abs($daysUntil) . ' days to go';
                                     $textColor = '#dc3545';
                                 } elseif ($daysUntil == 0) {
                                     $daysText = 'Expires today';
                                     $textColor = '#ff6b35';
                                 } else {
-                                    $daysText = $daysUntil . ' days';
+                                    $daysText = $daysUntil . ' days to go';
                                     $textColor = '#ffc107';
                                 }
                             @endphp
                             <span style="color:{{ $textColor }};">{{ $daysText }}</span>
                         </td>
                         <td>{{ $inventory->quantity }} {{ $inventory->item->unit }}</td>
+                        <td>
+                            <button onclick="openDisposalModal({{ $inventory->id }}, '{{ $inventory->item->name }}', {{ $inventory->quantity }}, '{{ $inventory->item->unit }}')" class="btn-sm-warning">
+                                <i class="fas fa-trash-alt"></i> Dispose
+                            </button>
+                        </td>
                     </tr>
                     @endforeach
                 </tbody>
@@ -186,6 +198,78 @@
 </div>
 @endif
 
+{{-- Low Stock & Out of Stock Items Section --}}
+<div class="section-card" style="margin-bottom:2rem;">
+    <h3 class="section-title">Low Stock & Out of Stock Items (0-100 quantity)</h3>
+    <div class="table-scroll">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Expiration Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($allInventoryItems as $inventory)
+                    <tr class="{{ $inventory->quantity == 0 ? 'out-of-stock-row' : '' }}" @if($inventory->item) onclick="window.location='/admin/inventory/item/{{ $inventory->item->id }}/edit'" @endif>
+                        <td>
+                            @if($inventory->item)
+                                <a href="/admin/inventory/item/{{ $inventory->item->id }}/edit" class="link">
+                                    {{ $inventory->item->name }}
+                                </a>
+                            @else
+                                <em>Item deleted</em>
+                            @endif
+                        </td>
+                        <td>
+                            @if($inventory->item && $inventory->item->subcategory)
+                                {{ $inventory->item->subcategory->category->name ?? 'Unknown' }} > {{ $inventory->item->subcategory->name }}
+                            @else
+                                <em>Unknown</em>
+                            @endif
+                        </td>
+                        <td style="font-weight:600;">
+                            {{ $inventory->quantity }}
+                            @if($inventory->quantity == 0)
+                                <span class="out-of-stock-badge">Out of Stock</span>
+                            @endif
+                        </td>
+                        <td>
+                            @if($inventory->expiration_date)
+                                @if(is_string($inventory->expiration_date))
+                                    {{ \Carbon\Carbon::parse($inventory->expiration_date)->format('M d, Y') }}
+                                @else
+                                    {{ $inventory->expiration_date->format('M d, Y') }}
+                                @endif
+                            @else
+                                <em>N/A</em>
+                            @endif
+                        </td>
+                        <td>
+                            @if($inventory->quantity == 0)
+                                <span class="badge-secondary">Out of Stock</span>
+                            @elseif($inventory->quantity <= 100)
+                                <span class="badge-warning">Low Stock</span>
+                            @else
+                                <span class="badge-success">In Stock</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" style="text-align:center;padding:2rem;">
+                            <p style="color:#888;">No inventory items found.</p>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
 @if($categories->isEmpty() && !$search)
 <div class="section-card" style="text-align:center;padding:3rem;">
     <p style="color:#888;">No categories yet.</p>
@@ -232,6 +316,145 @@
 </div>
 @endif
 @endif
+
+<style>
+.out-of-stock-row {
+    background-color: #fef2f2;
+    opacity: 0.7;
+}
+
+.out-of-stock-badge {
+    display: inline-block;
+    background: #dc3545;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-left: 0.5rem;
+}
+
+.badge-secondary {
+    background: #6c757d;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.badge-warning {
+    background: #ffc107;
+    color: #333;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.badge-success {
+    background: #10b981;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.data-table tbody tr:hover {
+    background-color: #f9fafb;
+    cursor: pointer;
+}
+
+.data-table tbody tr.out-of-stock-row:hover {
+    background-color: #fee2e2;
+}
+</style>
+
+{{-- Disposal Modal --}}
+<div id="disposalModal" style="display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);">
+    <div style="background-color:#fefefe;margin:10% auto;padding:20px;border:1px solid #888;border-radius:8px;width:50%;max-width:500px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h3 style="margin:0;color:#1f2937;">Dispose Expiring Item</h3>
+            <button onclick="closeDisposalModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#6b7280;">&times;</button>
+        </div>
+        
+        <div style="margin-bottom:1rem;padding:1rem;background:#f9fafb;border-radius:6px;border:1px solid #e5e7eb;">
+            <p style="margin:0.25rem 0;color:#374151;"><strong>Item:</strong> <span id="disposalItemName"></span></p>
+            <p style="margin:0.25rem 0;color:#374151;"><strong>Available Quantity:</strong> <span id="disposalMaxQuantity"></span></p>
+        </div>
+
+        <form id="disposalForm" method="POST" onsubmit="event.preventDefault();submitDisposalForm();">
+            @csrf
+            <input type="hidden" name="inventory_id" id="disposalInventoryId">
+            
+            <div style="margin-bottom:1rem;">
+                <label style="display:block;margin-bottom:0.5rem;font-weight:500;color:#374151;">Disposal Action *</label>
+                <select name="disposal_type" id="disposalType" required onchange="toggleOtherDescription()" style="width:100%;padding:0.625rem;border:1px solid #d1d5db;border-radius:6px;font-size:0.875rem;">
+                    <option value="">-- Select Action --</option>
+                    <option value="throw">Throw Away</option>
+                    <option value="others">Other (Specify)</option>
+                </select>
+            </div>
+
+            <div id="otherDescriptionGroup" style="margin-bottom:1rem;display:none;">
+                <label style="display:block;margin-bottom:0.5rem;font-weight:500;color:#374151;">Description *</label>
+                <textarea name="other_description" id="otherDescription" rows="3" placeholder="Describe what you did with the items..." style="width:100%;padding:0.625rem;border:1px solid #d1d5db;border-radius:6px;font-size:0.875rem;"></textarea>
+            </div>
+
+            <div style="margin-bottom:1rem;">
+                <label style="display:block;margin-bottom:0.5rem;font-weight:500;color:#374151;">Quantity to Dispose *</label>
+                <input type="number" name="quantity_disposed" id="disposalQuantity" required min="1" style="width:100%;padding:0.625rem;border:1px solid #d1d5db;border-radius:6px;font-size:0.875rem;">
+                <small style="color:#6b7280;">Maximum available: <span id="disposalMaxQuantitySmall"></span></small>
+            </div>
+
+            <div style="display:flex;gap:1rem;justify-content:flex-end;margin-top:1.5rem;">
+                <button type="button" onclick="closeDisposalModal()" style="background:#6b7280;color:white;border:none;padding:0.75rem 1.5rem;border-radius:6px;font-size:0.875rem;font-weight:500;cursor:pointer;">Cancel</button>
+                <button type="submit" style="background:#dc3545;color:white;border:none;padding:0.75rem 1.5rem;border-radius:6px;font-size:0.875rem;font-weight:500;cursor:pointer;">Confirm Disposal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.btn-sm-warning {
+    background: #ffc107;
+    color: #333;
+    border: none;
+    padding: 0.375rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.btn-sm-warning:hover {
+    background: #e0a800;
+}
+</style>
+
+<script>
+function submitDisposalForm() {
+    const form = document.getElementById('disposalForm');
+    const inventoryId = document.getElementById('disposalInventoryId').value;
+    
+    console.log('submitDisposalForm called, inventoryId:', inventoryId);
+    
+    if (!inventoryId) {
+        alert('Error: Inventory ID is missing');
+        return;
+    }
+    
+    form.action = `/admin/inventory/disposal/${inventoryId}`;
+    console.log('Form action set to:', form.action);
+    
+    form.submit();
+}
+</script>
 @endsection
 
 @push('styles')
@@ -578,6 +801,45 @@ function exportPdf() {
     form.submit();
     document.body.removeChild(form);
     closePdfDropdown('pdfOptions');
+}
+
+function openDisposalModal(inventoryId, itemName, quantity, unit) {
+    document.getElementById('disposalInventoryId').value = inventoryId;
+    document.getElementById('disposalItemName').textContent = itemName;
+    document.getElementById('disposalMaxQuantity').textContent = quantity + ' ' + unit;
+    document.getElementById('disposalMaxQuantitySmall').textContent = quantity + ' ' + unit;
+    document.getElementById('disposalQuantity').max = quantity;
+    document.getElementById('disposalQuantity').value = quantity;
+    document.getElementById('disposalModal').style.display = 'block';
+}
+
+function closeDisposalModal() {
+    document.getElementById('disposalModal').style.display = 'none';
+    document.getElementById('disposalForm').reset();
+    document.getElementById('otherDescriptionGroup').style.display = 'none';
+}
+
+function toggleOtherDescription() {
+    const disposalType = document.getElementById('disposalType').value;
+    const otherGroup = document.getElementById('otherDescriptionGroup');
+    const otherInput = document.getElementById('otherDescription');
+
+    if (disposalType === 'others') {
+        otherGroup.style.display = 'block';
+        otherInput.required = true;
+    } else {
+        otherGroup.style.display = 'none';
+        otherInput.required = false;
+        otherInput.value = '';
+    }
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    const modal = document.getElementById('disposalModal');
+    if (event.target == modal) {
+        closeDisposalModal();
+    }
 }
 </script>
 @endpush

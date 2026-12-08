@@ -5,12 +5,16 @@
 @section('content')
 
 <div class="dash-header">
-    <h1>Welcome back, {{ auth()->user()->first_name }}!</h1>
+    <div>
+        <p class="dash-kicker">Disaster Relief Management</p>
+        <h1>Welcome back, {{ auth()->user()->first_name }}!</h1>
+        <p class="page-description">Overview of operations, stock alerts, and relief activity.</p>
+    </div>
 
     <a href="{{ route('admin.calamity.index') }}"
         class="calamity-meter {{ $activeCalamity ? 'active' : 'none' }}"
         style="text-decoration:none;">
-        <div class="cal-label">Calamity Meter ↗</div>
+        <div class="cal-label">Calamity Assessment ↗</div>
         @if($activeCalamity)
             <div class="cal-name">{{ $activeCalamity->name }}</div>
             <span class="cal-badge">Active</span>
@@ -28,50 +32,114 @@
 </div>
 @endif
 
-{{-- Stats Row --}}
-<div class="stats-row" style="margin-bottom:1.5rem;">
-    <div class="stat-card">
-        <div class="stat-num" id="barangayCount">{{ $barangayCount ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-map"></i> Total Barangays</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" id="municipalityCount">{{ $municipalityCount ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-city"></i> Municipalities</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" id="totalDistributions">{{ $totalDistributions ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-boxes"></i> Total Distributions</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" id="verifiedBeneficiaries">{{ $verifiedBeneficiaries ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-check-circle"></i> Verified Beneficiaries</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" style="color:#dc3545;" id="lowStockItems">{{ $lowStockCount ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-exclamation-triangle"></i> Low Stock Alerts</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" style="color:#ffc107;" id="expiringItems">{{ $expiringCount ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-clock"></i> Expiring Items (30 days)</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" style="color:#ef9f27;" id="pendingLocations">{{ \App\Models\Municipality::pending()->count() }}</div>
-        <div class="stat-label"><i class="fas fa-clock"></i> Pending Locations</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" style="color:#888780;" id="activeStaff">{{ \App\Models\User::whereHas('role', function($q) { $q->where('name', 'Staff'); })->count() }}</div>
-        <div class="stat-label"><i class="fas fa-users"></i> Active Staff</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num" style="color:#1a6b2a;" id="activePartners">{{ \App\Models\User::whereHas('role', function($q) { $q->where('name', 'Barangay Partner'); })->where('status', 'active')->count() }}</div>
-        <div class="stat-label"><i class="fas fa-handshake"></i> Active Barangay Partners</div>
-    </div>
+{{-- Overview cards --}}
+<div class="dash-stats-grid">
+    <a href="{{ route('admin.locations.index') }}" class="dash-stat-card">
+        <div class="dash-stat-icon"><i class="fas fa-map"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" id="barangayCount">{{ $barangayCount ?? 0 }}</div>
+            <div class="stat-label">Total Barangays</div>
+        </div>
+    </a>
+    <a href="{{ route('admin.locations.index') }}" class="dash-stat-card">
+        <div class="dash-stat-icon"><i class="fas fa-city"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" id="municipalityCount">{{ $municipalityCount ?? 0 }}</div>
+            <div class="stat-label">Municipalities</div>
+        </div>
+    </a>
+    <a href="{{ route('admin.relief.index') }}" class="dash-stat-card">
+        <div class="dash-stat-icon"><i class="fas fa-boxes"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" id="totalDistributions">{{ $totalDistributions ?? 0 }}</div>
+            <div class="stat-label">Total Distributions</div>
+        </div>
+    </a>
+    <a href="{{ route('admin.beneficiaries.index') }}" class="dash-stat-card">
+        <div class="dash-stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" id="verifiedBeneficiaries">{{ $verifiedBeneficiaries ?? 0 }}</div>
+            <div class="stat-label">Verified Beneficiaries</div>
+        </div>
+    </a>
+    <a href="{{ route('admin.inventory.index') }}" class="dash-stat-card dash-stat-card--alert">
+        <div class="dash-stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" style="color:#dc3545;" id="lowStockItems">{{ $lowStockCount ?? 0 }}</div>
+            <div class="stat-label">Low Stock Alerts</div>
+        </div>
+    </a>
+    <a href="{{ route('admin.inventory.index') }}" class="dash-stat-card dash-stat-card--warn">
+        <div class="dash-stat-icon"><i class="fas fa-clock"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" style="color:#b45309;" id="expiringItems">{{ $expiringCount ?? 0 }}</div>
+            <div class="stat-label">Expiring Items</div>
+        </div>
+    </a>
+    <a href="{{ route('admin.staff.index') }}" class="dash-stat-card">
+        <div class="dash-stat-icon"><i class="fas fa-users"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" style="color:#4b5563;" id="activeStaff">{{ \App\Models\User::whereHas('role', function($q) { $q->where('name', 'Staff'); })->count() }}</div>
+            <div class="stat-label">Active Staff</div>
+        </div>
+    </a>
+    <a href="{{ route('admin.locations.index') }}" class="dash-stat-card">
+        <div class="dash-stat-icon"><i class="fas fa-handshake"></i></div>
+        <div class="dash-stat-body">
+            <div class="stat-num" style="color:#1a6b2a;" id="activePartners">{{ \App\Models\User::whereHas('role', function($q) { $q->where('name', 'Barangay Partner'); })->where('status', 'active')->count() }}</div>
+            <div class="stat-label">Active Barangay Partners</div>
+        </div>
+    </a>
 </div>
 
-{{-- Charts Row --}}
+@if(isset($expiringItems) && $expiringItems->count())
+<div class="db-section-card dash-expiring-card">
+    <div class="dash-section-head">
+        <h3 class="db-section-title">Expiring Items</h3>
+        <a href="{{ route('admin.inventory.index') }}" class="dash-section-link">View inventory</a>
+    </div>
+    <div class="db-table-scroll">
+        <table class="db-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Qty</th>
+                    <th>Expires</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($expiringItems as $inv)
+                <tr>
+                    <td>
+                        @if($inv->item && $inv->item->subcategory_id)
+                            <a href="{{ route('admin.inventory.subcategory', $inv->item->subcategory_id) }}" class="db-link">
+                                {{ $inv->item->name }}
+                            </a>
+                        @else
+                            {{ $inv->item->name ?? 'Unknown item' }}
+                        @endif
+                    </td>
+                    <td>{{ $inv->item->subcategory->category->name ?? '—' }}</td>
+                    <td>{{ $inv->quantity }} {{ $inv->item->unit ?? '' }}</td>
+                    <td>
+                        @php $exp = \Carbon\Carbon::parse($inv->expiration_date); @endphp
+                        <span class="{{ $exp->isPast() ? 'dash-expired' : 'dash-expiring' }}">
+                            {{ $exp->format('M d, Y') }}
+                        </span>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
+{{-- Reports --}}
 <div class="charts-row">
     <div class="chart-card">
-        <div class="chart-title">MONTHLY TREND</div>
+        <div class="chart-title">Monthly Reports</div>
         <canvas id="chart-monthly" style="width:100%; max-height:220px;"></canvas>
         <div class="chart-actions">
             <x-pdf-export-dropdown
@@ -82,9 +150,9 @@
         </div>
     </div>
 
-    @forelse($yearlyData as $year => $months)
+    @if(!empty($yearlyTrendLabels))
     <div class="chart-card">
-        <div class="chart-title">YEARLY TREND</div>
+        <div class="chart-title">Yearly Reports</div>
         <canvas id="chart-yearly-trend"
             data-labels="{{ json_encode($yearlyTrendLabels) }}"
             data-values="{{ json_encode($yearlyTrendValues) }}"
@@ -98,12 +166,12 @@
                 export-onclick="exportChartPdf('yearly')" />
         </div>
     </div>
-    @empty
+    @else
     <div class="chart-card">
-        <div class="chart-title">No relief data yet</div>
+        <div class="chart-title">Yearly Reports</div>
         <p style="font-size:12px;color:#888;margin-top:8px;">Create relief events to see charts.</p>
     </div>
-    @endforelse
+    @endif
 </div>
 
 {{-- Bottom Section: Events --}}
@@ -313,7 +381,7 @@ function updateDashboardStats() {
         .then(r => r.json())
         .then(data => {
             ['barangayCount','municipalityCount','totalDistributions','verifiedBeneficiaries',
-             'lowStockItems','expiringItems','activeStaff','pendingLocations','activePartners']
+             'lowStockItems','expiringItems','activeStaff','activePartners']
             .forEach(id => updateStatWithAnimation(id, data[id]));
         })
         .catch(err => console.error('Stats fetch error:', err))

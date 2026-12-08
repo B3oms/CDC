@@ -30,10 +30,8 @@ body {
 }
 
 .logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 2rem;
+    display: block;
+    margin-bottom: 1.25rem;
 }
 
 .logo-circle {
@@ -45,10 +43,34 @@ body {
 }
 
 .logo span {
-    color: #fff;
-    font-weight: 700;
-    font-size: 0.9rem;
-    letter-spacing: 0.5px;
+    display: none;
+}
+
+.brand-logo-link {
+    display: block;
+    text-decoration: none;
+    line-height: 0;
+}
+
+.brand-logo {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 824 / 209;
+    object-fit: contain;
+    object-position: left center;
+    border-radius: 12px;
+    background: #fff;
+    padding: 6px 8px;
+}
+
+.top-header .brand-logo {
+    width: auto;
+    height: 42px;
+    max-width: min(320px, 55vw);
+    padding: 0;
+    background: transparent;
 }
 
 nav {
@@ -560,11 +582,14 @@ nav a.active {
 .dash-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
     margin-bottom: 1.5rem;
-    padding: 1.5rem;
+    padding: 1.25rem 1.5rem;
     background: #fff;
-    border-radius: 8px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
     box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
@@ -572,7 +597,7 @@ nav a.active {
     font-size: 1.5rem;
     font-weight: 700;
     color: #2c2c2a;
-    margin: 0;
+    margin: 0 0 0.25rem;
 }
 
 /* Calamity meter */
@@ -4388,4 +4413,211 @@ margin-bottom: 1rem;
     font-size: 0.9rem;
     color: #666;
     z-index: 101;
+}
+/* ========================================
+   GLOBAL RESPONSIVE ADAPTABILITY
+   Ensures icons, tables, and cards adapt
+   to any screen size across all pages.
+   ======================================== */
+
+/* Scrollable table wrappers used across views */
+.table-scroll,
+.scroll-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+/* Cards/boxes never overflow their container */
+.section-card,
+.event-card,
+.form-card,
+.chart-card,
+.stat-card,
+.db-section-card,
+.relief-card,
+.inventory-category-card,
+.inventory-item-card,
+.summary-card,
+.filters-card,
+.empty-state,
+.interview-section {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Grids shrink instead of blowing out */
+.inventory-grid,
+.relief-grid,
+.stats-row,
+.form-grid,
+.slots-grid,
+.dash-stats-grid,
+.charts-row,
+.bottom-grid,
+.info-grid,
+.portals-grid,
+.cr-card,
+.barangay-card,
+.family-member-card {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* On small screens, let cards containing tables scroll
+   horizontally so columns never overlap */
+@media (max-width: 768px) {
+    .section-card,
+    .event-card {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Scale down icons inside cards and buttons */
+    .dash-stat-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 0.85rem;
+        border-radius: 8px;
+    }
+
+    .admin-module-icon {
+        width: 26px;
+        height: 26px;
+        font-size: 0.72rem;
+    }
+
+    .stat-card .fas,
+    .dash-stat-card .fas,
+    .section-card > .fas,
+    .section-card h3 .fas {
+        font-size: 0.95rem;
+    }
+
+    /* Tighter card padding on mobile */
+    .section-card,
+    .event-card,
+    .form-card,
+    .chart-card,
+    .stat-card {
+        padding: 0.9rem;
+    }
+
+    /* Header actions wrap */
+    .dash-header-actions {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .dash-stat-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 0.8rem;
+    }
+
+    .admin-module-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 0.68rem;
+    }
+
+    .admin-module-title {
+        font-size: 0.75rem;
+    }
+
+    /* Single-column fallback for any grid that didn't
+       already collapse */
+    .inventory-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 0.75rem;
+    }
+
+    .relief-grid {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 0.75rem;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+}
+
+/* ========================================
+   COLLAPSED SIDEBAR — ICON RAIL (≥769px)
+   Centers nav icons and hides labels when
+   the sidebar is minimized on desktop/tablet.
+   ======================================== */
+@media (min-width: 769px) {
+    .sidebar.collapsed {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    .sidebar.collapsed .logo,
+    .sidebar.collapsed .sidebar-admin-head {
+        display: flex;
+        justify-content: center;
+    }
+
+    .sidebar.collapsed .brand-logo {
+        width: 44px;
+        margin: 0 auto;
+        padding: 4px;
+    }
+
+    .sidebar.collapsed .sidebar-admin-avatar {
+        width: 42px;
+        height: 42px;
+        font-size: 0.8rem;
+    }
+
+    .sidebar.collapsed .sidebar-admin-label,
+    .sidebar.collapsed .sidebar-admin-name,
+    .sidebar.collapsed .user-details,
+    .sidebar.collapsed .user-role {
+        display: none;
+    }
+
+    .sidebar.collapsed nav a {
+        justify-content: center;
+        gap: 0;
+        padding: 10px 0;
+        font-size: 0;
+    }
+
+    .sidebar.collapsed nav a i {
+        width: auto;
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .sidebar.collapsed nav a span {
+        display: none;
+    }
+
+    .sidebar.collapsed .profile-circle .user-avatar,
+    .sidebar.collapsed .user-avatar {
+        width: 42px;
+        height: 42px;
+        font-size: 0.8rem;
+        margin: 0 auto;
+    }
+
+    .sidebar.collapsed .logout-btn {
+        font-size: 0;
+        text-align: center;
+        padding: 10px 0;
+    }
+
+    .sidebar.collapsed .logout-btn i {
+        font-size: 1rem;
+    }
+
+    .sidebar.collapsed .user-profile {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+    }
 }

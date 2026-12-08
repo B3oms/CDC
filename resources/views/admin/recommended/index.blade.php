@@ -4,7 +4,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Recommended Beneficiaries</h1>
+    <div class="dash-header-content">
+        <h1>Recommended Beneficiaries</h1>
+        <p class="page-description">Review barangay recommendations for relief assistance.</p>
+    </div>
 </div>
 
 {{-- Filter --}}

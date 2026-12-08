@@ -253,7 +253,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Edit Beneficiary</h1>
+    <div class="dash-header-content">
+        <h1>Edit Beneficiary</h1>
+        <p class="page-description">Update this beneficiary’s personal and household information.</p>
+    </div>
     <x-back-button href="{{ route('staff.beneficiaries.index') }}" label="Back" />
 </div>
 
@@ -320,7 +323,6 @@
                         <option value="Married" {{ old('civil_status', $beneficiary->civil_status) == 'Married' ? 'selected' : '' }}>Married</option>
                         <option value="Widowed" {{ old('civil_status', $beneficiary->civil_status) == 'Widowed' ? 'selected' : '' }}>Widowed</option>
                         <option value="Separated" {{ old('civil_status', $beneficiary->civil_status) == 'Separated' ? 'selected' : '' }}>Separated</option>
-                        <option value="Divorced" {{ old('civil_status', $beneficiary->civil_status) == 'Divorced' ? 'selected' : '' }}>Divorced</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -474,7 +476,7 @@
                 </div>
                 <div class="form-group">
                     <label>Indigenous Group</label>
-                    <select name="indigenous_group">
+                    <select name="indigenous_group" id="indigenous_group" onchange="toggleOtherIndigenous()">
                         <option value="">-- Select --</option>
                         <option value="Ifugao" {{ old('indigenous_group', $beneficiary->indigenous_group) == 'Ifugao' ? 'selected' : '' }}>Ifugao</option>
                         <option value="Kalinga" {{ old('indigenous_group', $beneficiary->indigenous_group) == 'Kalinga' ? 'selected' : '' }}>Kalinga</option>
@@ -486,8 +488,13 @@
                         <option value="Yogad" {{ old('indigenous_group', $beneficiary->indigenous_group) == 'Yogad' ? 'selected' : '' }}>Yogad</option>
                         <option value="Atta" {{ old('indigenous_group', $beneficiary->indigenous_group) == 'Atta' ? 'selected' : '' }}>Atta</option>
                         <option value="Aeta" {{ old('indigenous_group', $beneficiary->indigenous_group) == 'Aeta' ? 'selected' : '' }}>Aeta</option>
+                        <option value="Other" {{ old('indigenous_group', $beneficiary->indigenous_group) == 'Other' ? 'selected' : '' }}>Others (specify)</option>
                         <option value="None" {{ old('indigenous_group', $beneficiary->indigenous_group) == 'None' ? 'selected' : '' }}>None</option>
                     </select>
+                </div>
+                <div class="form-group" id="other_indigenous_container" style="display: {{ $beneficiary->indigenous_group == 'Other' ? 'block' : 'none' }};">
+                    <label>Please specify indigenous group</label>
+                    <input type="text" name="other_indigenous_group" value="{{ old('other_indigenous_group', $beneficiary->other_indigenous_group) }}" placeholder="Enter indigenous group">
                 </div>
                 <div class="form-group">
                     <label>Has Senior Citizen (60+ years)</label>
@@ -500,7 +507,73 @@
             </div>
         </div>
 
-        {{-- Section 4: Notes --}}
+        {{-- Section 4: Verification Criteria --}}
+        <div class="interview-section">
+            <div class="interview-section-title">Verification Criteria</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Solo Parent?</label>
+                    <select name="is_solo_parent" required>
+                        <option value="">Select Option</option>
+                        <option value="1" {{ old('is_solo_parent', $beneficiary->is_solo_parent) == '1' ? 'selected' : '' }}>Yes</option>
+                        <option value="0" {{ old('is_solo_parent', $beneficiary->is_solo_parent) == '0' ? 'selected' : '' }}>No</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Person with Disability (PWD)?</label>
+                    <select name="is_pwd" id="pwd-select" onchange="togglePwdType()">
+                        <option value="">Select Option</option>
+                        <option value="1" {{ old('is_pwd', $beneficiary->is_pwd) == '1' ? 'selected' : '' }}>Yes</option>
+                        <option value="0" {{ old('is_pwd', $beneficiary->is_pwd) == '0' ? 'selected' : '' }}>No</option>
+                    </select>
+                </div>
+                <div class="form-group" id="pwd-type-group" style="display: {{ $beneficiary->is_pwd ? 'block' : 'none' }};">
+                    <label>Type of Disability</label>
+                    <select name="pwd_type" id="pwd-type-select">
+                        <option value="">-- Select Type --</option>
+                        <option value="visual" {{ old('pwd_type', $beneficiary->pwd_type) == 'visual' ? 'selected' : '' }}>Visual Impairment</option>
+                        <option value="hearing" {{ old('pwd_type', $beneficiary->pwd_type) == 'hearing' ? 'selected' : '' }}>Hearing Impairment</option>
+                        <option value="mobility" {{ old('pwd_type', $beneficiary->pwd_type) == 'mobility' ? 'selected' : '' }}>Mobility Impairment</option>
+                        <option value="cognitive" {{ old('pwd_type', $beneficiary->pwd_type) == 'cognitive' ? 'selected' : '' }}>Cognitive Disability</option>
+                        <option value="psychosocial" {{ old('pwd_type', $beneficiary->pwd_type) == 'psychosocial' ? 'selected' : '' }}>Psychosocial Disability</option>
+                        <option value="multiple" {{ old('pwd_type', $beneficiary->pwd_type) == 'multiple' ? 'selected' : '' }}>Multiple Disabilities</option>
+                        <option value="other" {{ old('pwd_type', $beneficiary->pwd_type) == 'other' ? 'selected' : '' }}>Other</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        {{-- Section 5: House Assessment --}}
+        <div class="interview-section">
+            <div class="interview-section-title">House Assessment</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Number of Stories</label>
+                    <select name="house_stories" required>
+                        <option value="">-- Select --</option>
+                        <option value="1" {{ old('house_stories', $beneficiary->house_stories) == '1' ? 'selected' : '' }}>1 Story</option>
+                        <option value="2" {{ old('house_stories', $beneficiary->house_stories) == '2' ? 'selected' : '' }}>2 Stories</option>
+                        <option value="3" {{ old('house_stories', $beneficiary->house_stories) == '3' ? 'selected' : '' }}>3 Stories</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>House Materials</label>
+                    <select name="house_materials" required>
+                        <option value="">-- Select --</option>
+                        <option value="light" {{ old('house_materials', $beneficiary->house_materials) == 'light' ? 'selected' : '' }}>Light Materials</option>
+                        <option value="salvage" {{ old('house_materials', $beneficiary->house_materials) == 'salvage' ? 'selected' : '' }}>Salvage Materials</option>
+                        <option value="concrete" {{ old('house_materials', $beneficiary->house_materials) == 'concrete' ? 'selected' : '' }}>Concrete</option>
+                    </select>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label>House Description</label>
+                    <textarea name="house_description" rows="3"
+                        placeholder="Describe the house condition, size, and other relevant details">{{ old('house_description', $beneficiary->house_description) }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        {{-- Section 6: Notes --}}
         <div class="interview-section">
             <div class="interview-section-title">Interview Notes</div>
             <div class="form-grid">
@@ -523,6 +596,36 @@
         </div>
     </form>
 </div>
+
+<script>
+function toggleOtherIndigenous() {
+    const select = document.getElementById('indigenous_group');
+    const container = document.getElementById('other_indigenous_container');
+    
+    if (select.value === 'Other') {
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+}
+
+function togglePwdType() {
+    const select = document.getElementById('pwd-select');
+    const container = document.getElementById('pwd-type-group');
+    
+    if (select.value === '1') {
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    toggleOtherIndigenous();
+    togglePwdType();
+});
+</script>
 
 <script>
 // Municipality-Barangay dependency

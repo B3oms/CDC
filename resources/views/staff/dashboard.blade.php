@@ -5,12 +5,15 @@
 @section('content')
 
 <div class="dash-header">
-    <h1>Welcome back, {{ auth()->user()->first_name }}!</h1>
+    <div class="dash-header-content">
+        <h1>Welcome back, {{ auth()->user()->first_name }}!</h1>
+        <p class="page-description">Overview of operations, stock alerts, and relief activity.</p>
+    </div>
 
     <a href="{{ route('staff.calamities.index') }}"
         class="calamity-meter {{ $activeCalamity ? 'active' : 'none' }}"
         style="text-decoration:none;">
-        <div class="cal-label">Calamity Meter ↗</div>
+        <div class="cal-label">Calamity Assessment ↗</div>
         @if($activeCalamity)
             <div class="cal-name">{{ $activeCalamity->name }}</div>
             <span class="cal-badge">Active</span>
@@ -46,7 +49,102 @@
         <div class="stat-num" style="color:#3b6d11;">{{ $completedEvents->count() }}</div>
         <div class="stat-label"><i class="fas fa-check-circle"></i> Completed Events</div>
     </div>
+    @if(($lowStockCount ?? 0) > 0)
+    <a href="{{ route('staff.inventory.index') }}" class="stat-card" style="text-decoration:none;color:inherit;">
+        <div class="stat-num" style="color:#dc3545;">{{ $lowStockCount }}</div>
+        <div class="stat-label"><i class="fas fa-exclamation-triangle"></i> Low Stock Alerts</div>
+    </a>
+    @endif
+    @if(($expiringCount ?? 0) > 0)
+    <a href="{{ route('staff.inventory.index') }}" class="stat-card" style="text-decoration:none;color:inherit;">
+        <div class="stat-num" style="color:#b45309;">{{ $expiringCount }}</div>
+        <div class="stat-label"><i class="fas fa-clock"></i> Expiring Items</div>
+    </a>
+    @endif
 </div>
+
+@if(isset($lowStockItems) && $lowStockItems->count())
+<div class="db-section-card dash-expiring-card">
+    <div class="dash-section-head">
+        <h3 class="db-section-title">Low Stock Alerts</h3>
+        <a href="{{ route('staff.inventory.index') }}" class="dash-section-link">View inventory</a>
+    </div>
+    <div class="db-table-scroll">
+        <table class="db-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Qty</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($lowStockItems as $inv)
+                <tr>
+                    <td>
+                        @if($inv->item && $inv->item->subcategory_id)
+                            <a href="{{ route('staff.inventory.subcategory.show', $inv->item->subcategory_id) }}" class="db-link">
+                                {{ $inv->item->name }}
+                            </a>
+                        @else
+                            {{ $inv->item->name ?? 'Unknown item' }}
+                        @endif
+                    </td>
+                    <td>{{ $inv->item->subcategory->category->name ?? '—' }}</td>
+                    <td>
+                        <span class="dash-expired">{{ $inv->quantity }} {{ $inv->item->unit ?? '' }}</span>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
+
+@if(isset($expiringItems) && $expiringItems->count())
+<div class="db-section-card dash-expiring-card">
+    <div class="dash-section-head">
+        <h3 class="db-section-title">Expiring Items</h3>
+        <a href="{{ route('staff.inventory.index') }}" class="dash-section-link">View inventory</a>
+    </div>
+    <div class="db-table-scroll">
+        <table class="db-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Qty</th>
+                    <th>Expires</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($expiringItems as $inv)
+                <tr>
+                    <td>
+                        @if($inv->item && $inv->item->subcategory_id)
+                            <a href="{{ route('staff.inventory.subcategory.show', $inv->item->subcategory_id) }}" class="db-link">
+                                {{ $inv->item->name }}
+                            </a>
+                        @else
+                            {{ $inv->item->name ?? 'Unknown item' }}
+                        @endif
+                    </td>
+                    <td>{{ $inv->item->subcategory->category->name ?? '—' }}</td>
+                    <td>{{ $inv->quantity }} {{ $inv->item->unit ?? '' }}</td>
+                    <td>
+                        @php $exp = \Carbon\Carbon::parse($inv->expiration_date); @endphp
+                        <span class="{{ $exp->isPast() ? 'dash-expired' : 'dash-expiring' }}">
+                            {{ $exp->format('M d, Y') }}
+                        </span>
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+</div>
+@endif
 
 {{-- Charts Row --}}
 <div class="charts-row">

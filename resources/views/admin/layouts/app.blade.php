@@ -10,21 +10,28 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
+<body class="{{ (auth()->user()->role->name ?? '') === 'Admin' ? 'role-admin' : '' }}">
+@php $role = auth()->user()->role->name; @endphp
 
 <div class="wrapper">
     <!-- Sidebar -->
     <aside class="sidebar">
+        @if($role === 'Admin')
+            <div class="sidebar-admin-head">
+                @include('partials.brand-logo', ['href' => route('admin.dashboard')])
+                <a href="{{ route('admin.profile') }}" class="sidebar-admin-avatar" title="Admin profile">
+                    <span>{{ strtoupper(substr(auth()->user()->first_name,0,1).substr(auth()->user()->last_name,0,1)) }}</span>
+                </a>
+                <div class="sidebar-admin-label">ADMIN</div>
+                <div class="sidebar-admin-name">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</div>
+            </div>
+        @else
         <div class="logo">
-            <a href="{{ route('admin.dashboard') }}" style="color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;">
-                <img src="{{ asset('images/images-5.jpeg') }}" alt="SPUP-CDC Logo" style="height:40px;width:auto;border-radius:50%;object-fit:cover;">
-                <span>SPUP-CDC</span>
-            </a>
+            @include('partials.brand-logo', ['href' => $role === 'Barangay Partner' ? route('barangay.dashboard') : ($role === 'Staff' ? route('staff.dashboard') : route('admin.dashboard'))])
         </div>
+        @endif
         
         <nav>
-            @php $role = auth()->user()->role->name; @endphp
-
             @if($role === 'Barangay Partner')
                 <a href="{{ route('barangay.dashboard') }}"
                     class="{{ request()->routeIs('barangay.dashboard') ? 'active' : '' }}">
@@ -53,24 +60,9 @@
                     <i class="fas fa-tachometer-alt"></i> Dashboard
                 </a>
 
-                <a href="{{ route('staff.beneficiaries.index') }}"
-                    class="{{ request()->routeIs('staff.beneficiaries.*') ? 'active' : '' }}">
-                    <i class="fas fa-users"></i> Beneficiaries
-                </a>
-
                 <a href="{{ route('staff.recommended.index') }}"
                     class="{{ request()->routeIs('staff.recommended.*') ? 'active' : '' }}">
                     <i class="fas fa-star"></i> Recommended
-                </a>
-
-                <a href="{{ route('staff.locations.index') }}"
-                    class="{{ request()->routeIs('staff.locations.*') ? 'active' : '' }}">
-                    <i class="fas fa-map-marker-alt"></i> Locations
-                </a>
-
-                <a href="{{ route('admin.inventory.index') }}"
-                    class="{{ request()->routeIs('admin.inventory.*') ? 'active' : '' }}">
-                    <i class="fas fa-boxes"></i> Inventory
                 </a>
 
             @elseif($role === 'Admin')
@@ -78,36 +70,17 @@
                     class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                     <i class="fas fa-tachometer-alt"></i> Dashboard
                 </a>
-                <a href="{{ route('admin.staff.index') }}"
-                    class="{{ request()->routeIs('admin.staff.*') ? 'active' : '' }}">
-                    <i class="fas fa-user-tie"></i> Staff
-                </a>
-                <a href="{{ route('admin.beneficiaries.index') }}"
-                    class="{{ request()->routeIs('admin.beneficiaries.*') ? 'active' : '' }}">
-                    <i class="fas fa-users"></i> Beneficiaries
-                </a>
-                <a href="{{ route('admin.inventory.index') }}"
-                    class="{{ request()->routeIs('admin.inventory.*') ? 'active' : '' }}">
-                    <i class="fas fa-boxes"></i> Inventory
-                </a>
-                <a href="{{ route('admin.relief.index') }}"
-                    class="{{ request()->routeIs('admin.relief.*') ? 'active' : '' }}">
-                    <i class="fas fa-hands-helping"></i> Relief Monitor
-                </a>
-                <a href="{{ route('admin.calamity.index') }}"
-                    class="{{ request()->routeIs('admin.calamity.*') ? 'active' : '' }}">
-                    <i class="fas fa-exclamation-triangle"></i> Calamity Meter
-                </a>
-                                <a href="{{ route('admin.locations.index') }}"
-                    class="{{ request()->routeIs('admin.locations.*') ? 'active' : '' }}">
-                    <i class="fas fa-map-marker-alt"></i> Barangay Partners
+                <a href="{{ route('admin.locations.index') }}"
+                    class="{{ request()->routeIs('admin.locations.*') || request()->routeIs('admin.location-requests.*') ? 'active' : '' }}">
+                    <i class="fas fa-map-marker-alt"></i> Location
                 </a>
             @endif
         </nav>
         
         <!-- User Profile Section -->
-        <div class="user-profile">
-            <a href="{{ auth()->user()->role->name === 'Barangay Partner' ? route('barangay.profile.show') : '/admin/profile' }}" class="profile-circle">
+        <div class="user-profile {{ $role === 'Admin' ? 'user-profile--admin' : '' }}">
+            @if($role !== 'Admin')
+            <a href="{{ $role === 'Barangay Partner' ? route('barangay.profile.show') : '/admin/profile' }}" class="profile-circle">
                 <div class="user-avatar">
                     {{ strtoupper(substr(auth()->user()->first_name,0,1).substr(auth()->user()->last_name,0,1)) }}
                 </div>
@@ -116,6 +89,7 @@
                 <div class="user-name">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</div>
                 <div class="user-role">{{ auth()->user()->role->name ?? 'Admin' }}</div>
             </div>
+            @endif
             <form method="POST" action="{{ route('logout') }}" class="logout-form">
                 @csrf
                 <button type="submit" class="logout-btn">
@@ -134,7 +108,7 @@
                     <i class="fas fa-bars"></i>
                 </button>
                 <div class="breadcrumb-nav">
-                    @yield('breadcrumb', 'Dashboard')
+                    @include('partials.top-breadcrumb')
                 </div>
             </div>
             
@@ -160,7 +134,7 @@
                 </div>
                 
                 <!-- Quick Actions - Limited Options -->
-                @if($canCreateItems)
+                @if($canCreateItems && $role !== 'Admin')
                 <div class="quick-actions">
                     <button class="quick-action-btn" onclick="toggleQuickActions()">
                         <i class="fas fa-plus"></i>
@@ -173,7 +147,7 @@
                         @endif
                         @if(Route::has('admin.calamity.create'))
                         <a href="{{ route('admin.calamity.create') }}" class="quick-action-item">
-                            <i class="fas fa-bolt"></i> Calamity Meter
+                            <i class="fas fa-bolt"></i> Calamity Assessment
                         </a>
                         @endif
                         @if(Route::has('admin.staff.create'))
@@ -191,6 +165,39 @@
                 @endif
             </div>
         </header>
+
+        @if($role === 'Admin')
+        <nav class="admin-module-strip" aria-label="Admin modules">
+            <a href="{{ route('admin.staff.index') }}"
+                class="admin-module-card {{ request()->routeIs('admin.staff.*') ? 'active' : '' }}"
+                data-tip="Staff account and personnel management."
+                aria-label="Staff. Staff account and personnel management.">
+                <span class="admin-module-icon"><i class="fas fa-user-tie"></i></span>
+                <span class="admin-module-title">Staff</span>
+            </a>
+            <a href="{{ route('admin.inventory.index') }}"
+                class="admin-module-card {{ request()->routeIs('admin.inventory.*') ? 'active' : '' }}"
+                data-tip="Management of relief goods, quantities, and expiration dates."
+                aria-label="Inventory. Management of relief goods, quantities, and expiration dates.">
+                <span class="admin-module-icon"><i class="fas fa-boxes"></i></span>
+                <span class="admin-module-title">Inventory</span>
+            </a>
+            <a href="{{ route('admin.relief.index') }}"
+                class="admin-module-card {{ request()->routeIs('admin.relief.*') ? 'active' : '' }}"
+                data-tip="Management of active and past relief distribution events."
+                aria-label="Relief Event. Management of active and past relief distribution events.">
+                <span class="admin-module-icon"><i class="fas fa-hands-helping"></i></span>
+                <span class="admin-module-title">Relief Event</span>
+            </a>
+            <a href="{{ route('admin.beneficiaries.index') }}"
+                class="admin-module-card {{ request()->routeIs('admin.beneficiaries.*') ? 'active' : '' }}"
+                data-tip="Management and verification of registered beneficiaries."
+                aria-label="Beneficiaries. Management and verification of registered beneficiaries.">
+                <span class="admin-module-icon"><i class="fas fa-users"></i></span>
+                <span class="admin-module-title">Beneficiaries</span>
+            </a>
+        </nav>
+        @endif
 
         <!-- Main Content -->
         <main class="main-content">
@@ -414,6 +421,284 @@ document.querySelector('.mark-all-read')?.addEventListener('click', function() {
 </script>
 
 <style>
+/* ── Admin chrome (sidebar profile + top modules) ── */
+.role-admin .sidebar {
+    padding-top: 1.25rem;
+}
+
+.sidebar-admin-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sidebar-admin-head .brand-logo-link {
+    width: 100%;
+    margin-bottom: 0.9rem;
+}
+
+.sidebar-admin-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: #eaf3de;
+    color: #1a3d1f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.25rem;
+    text-decoration: none;
+    border: 2px solid #c8e6c9;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.sidebar-admin-avatar:hover {
+    background: #fff;
+    color: #1a3d1f;
+}
+
+.sidebar-admin-label {
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    color: #fff;
+}
+
+.sidebar-admin-name {
+    margin-top: 0.2rem;
+    font-size: 0.75rem;
+    color: #9fe1cb;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-profile--admin {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 1rem;
+}
+
+.top-module-nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0;
+    flex: 0 1 auto;
+}
+
+.admin-module-strip {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0.65rem;
+    padding: 0.75rem 1.5rem;
+    background: #fff;
+    flex: 0 0 auto;
+    border-bottom: 1px solid #e5e7eb;
+    overflow: visible;
+}
+
+.admin-module-card {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    min-width: 0;
+    position: relative;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-top: 3px solid #1a3d1f;
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    text-decoration: none;
+    color: #1a3d1f;
+    box-shadow: none;
+}
+
+.admin-module-card:hover {
+    background: #fff;
+    border-color: #1a3d1f;
+    border-top-color: #1a3d1f;
+    color: #1a3d1f;
+    z-index: 20;
+}
+
+.admin-module-card:hover .admin-module-title,
+.admin-module-card:hover .admin-module-icon {
+    color: #1a3d1f;
+}
+
+.admin-module-card.active {
+    background: #1a3d1f;
+    border-color: #1a3d1f;
+    color: #fff;
+}
+
+.admin-module-card.active:hover {
+    background: #1a3d1f;
+    color: #fff;
+}
+
+.admin-module-card.active:hover .admin-module-title {
+    color: #fff;
+}
+
+.admin-module-card::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 240px;
+    padding: 0.45rem 0.65rem;
+    background: #1a3d1f;
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    border-radius: 6px;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 30;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.admin-module-card:hover::after,
+.admin-module-card:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+}
+
+.admin-module-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #eaf3de;
+    color: #1a3d1f;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    border: 1px solid #c8e6c9;
+}
+
+.admin-module-card.active .admin-module-icon {
+    background: #fff;
+    color: #1a3d1f;
+    border-color: #fff;
+}
+
+.admin-module-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: inherit;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.top-module-nav a {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    color: #374151;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.top-module-nav a + a::before {
+    content: "|";
+    margin-right: 0.85rem;
+    color: #d1d5db;
+    font-weight: 400;
+    pointer-events: none;
+}
+
+.top-module-nav a:hover {
+    background: #eaf3de;
+    color: #1a3d1f;
+}
+
+.top-module-nav a.active {
+    background: #1a3d1f;
+    color: #fff;
+}
+
+.header-profile {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.header-profile-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #1a3d1f;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid #145222;
+}
+
+.header-profile:hover .header-profile-avatar {
+    background: #27500a;
+}
+
+.role-admin .header-left {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 1100px) {
+    .admin-module-strip {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-module-card {
+        flex: 0 0 auto;
+        padding: 0.65rem 0.85rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .admin-module-strip {
+        overflow-x: auto;
+        padding: 0.75rem 1rem;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-module-card {
+        flex: 0 0 220px;
+    }
+}
+
 /* Notification Loading State */
 .notification-loading {
     text-align: center;
@@ -513,6 +798,7 @@ document.querySelector('.mark-all-read')?.addEventListener('click', function() {
 </style>
 
 @stack('styles')
+@include('partials.page-header-styles')
 
 </body>
 </html>

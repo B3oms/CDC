@@ -3,6 +3,10 @@
 @section('breadcrumb', $category->name)
 
 @section('content')
+@php
+    $addItemSubId = $subcategoryId ?: ($subcategories->count() === 1 ? $subcategories->first()->id : null);
+@endphp
+
 <div class="dash-header">
     <div class="dash-header-left">
         <div class="category-color-header" style="background-color: {{ $category->color ?? '#10B981' }};">
@@ -16,17 +20,24 @@
                 <span>{{ $category->name }}</span>
             </div>
             <h1>{{ $category->name }}</h1>
+            <p class="page-description">Browse items in this category, filter by subcategory, and update stock.</p>
         </div>
     </div>
     <div class="dash-header-actions">
         <x-back-button href="{{ route('staff.inventory.index') }}" label="Back" />
         <a href="{{ route('staff.inventory.subcategory.create', $category->id) }}" class="btn-primary">+ Add Subcategory</a>
+        @if($addItemSubId)
+            <a href="{{ route('staff.inventory.item.create', $addItemSubId) }}" class="btn-primary">+ Add Item</a>
+        @endif
         <a href="{{ route('staff.inventory.category.edit', $category->id) }}" class="btn-secondary">Edit Category</a>
     </div>
 </div>
 
 @if(session('success'))
     <div class="alert-success">{{ session('success') }}</div>
+@endif
+@if(session('error'))
+    <div class="alert-error">{{ session('error') }}</div>
 @endif
 
 @if($subcategories->isEmpty())
@@ -38,44 +49,80 @@
     </a>
 </div>
 @else
-<div class="inventory-grid">
-    @foreach($subcategories as $subcategory)
-    <div class="inventory-category-card">
-        <a href="{{ route('staff.inventory.subcategory.show', $subcategory->id) }}" class="inventory-card-link">
-            <div class="inventory-card-img">
-                <div class="inventory-color-container" style="background-color: {{ $subcategory->color ?? '#3B82F6' }};">
-                    <div class="inventory-color-text">
-                        {{ strtoupper($subcategory->name) }}
-                    </div>
-                </div>
-            </div>
-            <div class="inventory-card-body">
-                <div class="inventory-card-count">{{ $subcategory->items_count }} items</div>
-                @if($subcategory->description)
-                    <div class="inventory-card-desc">{{ $subcategory->description }}</div>
-                @endif
-            </div>
+<div class="sub-filter-row">
+    <span class="sub-filter-label">Filter</span>
+    <a href="{{ route('staff.inventory.category.show', $category->id) }}"
+        class="sub-filter-btn {{ empty($subcategoryId) ? 'active' : '' }}">All</a>
+    @foreach($subcategories as $sub)
+        <a href="{{ route('staff.inventory.category.show', ['id' => $category->id, 'subcategory' => $sub->id]) }}"
+            class="sub-filter-btn {{ (string) $subcategoryId === (string) $sub->id ? 'active' : '' }}">
+            {{ $sub->name }}
         </a>
-        <div class="inventory-card-actions">
-            <a href="{{ route('staff.inventory.subcategory.edit', $subcategory->id) }}" class="btn-sm-secondary">Edit</a>
-            <form method="POST" action="{{ route('staff.inventory.subcategory.destroy', $subcategory->id) }}"
-                style="display:inline;"
-                onsubmit="return confirm('Delete {{ $subcategory->name }}?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn-sm-danger">Delete</button>
-            </form>
-        </div>
-    </div>
     @endforeach
 </div>
+
+@if($items->isEmpty())
+<div class="section-card" style="text-align:center;padding:3rem;">
+    <p style="color:#888;">No items found{{ $subcategoryId ? ' in this subcategory' : '' }}.</p>
+    @if($addItemSubId)
+        <a href="{{ route('staff.inventory.item.create', $addItemSubId) }}"
+            class="btn-primary" style="margin-top:1rem;display:inline-block;">
+            Add First Item
+        </a>
+    @endif
+</div>
+@else
+<div class="item-list-wrap">
+    <table class="item-list">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Subcategory</th>
+                <th>Quantity</th>
+                <th>Expires</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($items as $item)
+            <tr>
+                <td>
+                    <div class="item-list-name">{{ $item->name }}</div>
+                    @if($item->description)
+                        <div class="item-list-desc">{{ $item->description }}</div>
+                    @endif
+                </td>
+                <td>{{ $item->subcategory->name ?? '—' }}</td>
+                <td class="{{ ($item->inventory?->quantity ?? 0) <= 10 ? 'text-danger' : '' }}">
+                    {{ $item->inventory?->quantity ?? 0 }} {{ $item->unit }}
+                </td>
+                <td>
+                    @if($item->inventory?->expiration_date)
+                        {{ \Carbon\Carbon::parse($item->inventory->expiration_date)->format('M d, Y') }}
+                    @else
+                        No expiry
+                    @endif
+                </td>
+                <td class="item-list-actions">
+                    <a href="{{ route('staff.inventory.item.edit', $item->id) }}" class="btn-sm-secondary">Edit</a>
+                    <form method="POST" action="{{ route('staff.inventory.item.destroy', $item->id) }}"
+                        onsubmit="return confirm('Delete {{ $item->name }}?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn-sm-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+</div>
 @endif
+@endif
+@endsection
 
 @push('styles')
 <style>
-/* =============================================
-   HEADER
-   ============================================= */
 .dash-header {
     display: flex;
     justify-content: space-between;
@@ -84,230 +131,94 @@
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
-
-.dash-header-left {
+.dash-header-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.dash-header-left h1 { font-size: clamp(1.125rem, 3vw, 1.75rem); font-weight: 700; color: #1a3d1f; margin: 0; }
+.dash-header-actions { display: flex; align-items: center; gap: 0.625rem; flex-wrap: wrap; }
+.category-color-header {
+    width: 48px; height: 48px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.category-color-text { color: white; font-weight: 700; font-size: 1.1rem; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.breadcrumb-nav { font-size: 0.78rem; color: #9ca3af; margin-bottom: 0.2rem; }
+.breadcrumb-nav a { color: #6b7280; text-decoration: none; }
+.sub-filter-row {
     display: flex;
     align-items: center;
-    gap: 14px;
-    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
 }
-
-.dash-header-left h1 {
-    font-size: clamp(1.125rem, 3vw, 1.75rem);
+.sub-filter-label {
+    font-size: 0.8rem;
     font-weight: 700;
     color: #1a3d1f;
-    margin: 0;
-    word-break: break-word;
+    margin-right: 0.25rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
 }
-
-.dash-header-actions {
-    display: flex;
+.sub-filter-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 0.625rem;
-    flex-wrap: wrap;
-    flex-shrink: 0;
-}
-
-/* =============================================
-   CATEGORY COLOR HEADER BADGE
-   ============================================= */
-.category-color-header {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    box-shadow: 0 2px 8px rgba(0,0,0,.15);
-}
-
-.category-color-text {
-    color: white;
-    font-weight: 700;
-    font-size: 1.1rem;
-    text-shadow: 0 1px 2px rgba(0,0,0,.3);
-    letter-spacing: .5px;
-}
-
-.breadcrumb-nav {
-    font-size: 0.78rem;
-    color: #9ca3af;
-    margin-bottom: 0.2rem;
-}
-
-.breadcrumb-nav a {
-    color: #6b7280;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid #c8e6c9;
+    border-radius: 999px;
+    background: #fff;
+    color: #1a3d1f;
     text-decoration: none;
-}
-
-.breadcrumb-nav a:hover { text-decoration: underline; }
-
-/* =============================================
-   INVENTORY GRID
-   4 cols maximized → 3 → 2 → 1
-   ============================================= */
-.inventory-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.5rem;
-}
-
-@media (max-width: 1200px) {
-    .inventory-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1.25rem;
-    }
-}
-
-@media (max-width: 860px) {
-    .inventory-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1rem;
-    }
-}
-
-@media (max-width: 480px) {
-    .inventory-grid {
-        grid-template-columns: 1fr;
-        gap: 0.875rem;
-    }
-}
-
-/* =============================================
-   CARDS
-   ============================================= */
-.inventory-category-card {
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    overflow: hidden;
-    transition: transform .2s ease, box-shadow .2s ease;
-    box-shadow: 0 1px 3px rgba(0,0,0,.08);
-    display: flex;
-    flex-direction: column;
-}
-
-.inventory-category-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0,0,0,.12);
-}
-
-.inventory-card-link {
-    display: block;
-    text-decoration: none;
-    color: inherit;
-    flex: 1;
-}
-
-.inventory-card-img {
-    height: 130px;
-    overflow: hidden;
-    position: relative;
-    margin: 0;
-    padding: 0;
-}
-
-.inventory-color-container {
-    width: 100%;
-    height: 130px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform .2s ease;
-    position: absolute;
-    top: 0;
-    left: 0;
-}
-
-.inventory-color-text {
-    color: white;
-    font-weight: 700;
-    font-size: clamp(0.875rem, 3vw, 1.25rem);
-    text-shadow: 0 1px 2px rgba(0,0,0,.3);
-    letter-spacing: 0.3px;
-    text-align: center;
-    padding: 0.75rem;
-    word-wrap: break-word;
-    line-height: 1.1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    max-width: 100%;
-    overflow: hidden;
-}
-
-.inventory-category-card:hover .inventory-color-container {
-    transform: scale(1.03);
-}
-
-.inventory-card-body {
-    padding: 1rem;
-    flex: 1;
-}
-
-.inventory-card-name {
-    font-size: 1rem;
+    font-size: 0.82rem;
     font-weight: 600;
+}
+.sub-filter-btn:hover {
+    background: #eaf3de;
+    border-color: #1a3d1f;
+}
+.sub-filter-btn.active {
+    background: #1a3d1f;
+    border-color: #1a3d1f;
+    color: #fff;
+}
+.item-list-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+}
+.item-list {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+.item-list th {
+    text-align: left;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    color: #374151;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid #e5e7eb;
+}
+.item-list td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
     color: #1f2937;
-    margin-bottom: 0.35rem;
+    vertical-align: middle;
 }
-
-.inventory-card-count {
-    font-size: 0.8rem;
-    color: #6b7280;
-    margin-bottom: 0.4rem;
-}
-
-.inventory-card-desc {
-    font-size: 0.78rem;
-    color: #9ca3af;
-    line-height: 1.4;
-}
-
-.inventory-card-actions {
-    padding: 0.75rem 1rem 1rem;
+.item-list tbody tr:last-child td { border-bottom: none; }
+.item-list-name { font-weight: 600; color: #111827; }
+.item-list-desc { font-size: 0.78rem; color: #6b7280; margin-top: 0.15rem; }
+.item-list-actions {
     display: flex;
-    gap: 0.5rem;
-    border-top: 1px solid #f3f4f6;
+    gap: 0.4rem;
+    justify-content: flex-end;
+    white-space: nowrap;
 }
-
-/* =============================================
-   RESPONSIVE HEADER & ACTIONS
-   ============================================= */
+.item-list-actions form { display: inline; }
+.text-danger { color: #dc3545; font-weight: 600; }
 @media (max-width: 768px) {
-    .dash-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .dash-header-actions {
-        width: 100%;
-    }
-
-    .dash-header-actions a {
-        flex: 1;
-        text-align: center;
-        justify-content: center;
-    }
-}
-
-@media (max-width: 360px) {
-    .dash-header-actions {
-        flex-direction: column;
-    }
-
-    .inventory-card-actions {
-        flex-direction: column;
-    }
-
-    .btn-sm-secondary,
-    .btn-sm-danger {
-        width: 100%;
-        text-align: center;
-    }
+    .dash-header { flex-direction: column; align-items: flex-start; }
+    .dash-header-actions { width: 100%; }
 }
 </style>
 @endpush
-
-@endsection

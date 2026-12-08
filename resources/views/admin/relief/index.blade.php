@@ -1,10 +1,13 @@
 @extends('admin.layouts.app')
-@section('title', 'Relief Monitor')
-@section('breadcrumb', 'Relief Monitor')
+@section('title', 'Relief Events')
+@section('breadcrumb', 'Relief Events')
 
 @section('content')
 <div class="dash-header">
-    <h1>Relief Monitor</h1>
+    <div class="dash-header-content">
+        <h1>Relief Events</h1>
+        <p class="page-description">Manage active and past relief distribution events.</p>
+    </div>
     <div class="dash-header-actions">
         <a href="{{ route('admin.relief.create') }}" class="btn-primary">+ Create Event</a>
     </div>

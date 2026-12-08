@@ -80,6 +80,14 @@ Route::prefix('admin')->name('admin.')->middleware(['isAdmin', 'preventBackHisto
     Route::post('locations/{id}/restore', [LocationManagementController::class, 'restore'])->name('locations.restore');
     Route::delete('locations/{id}', [LocationManagementController::class, 'destroy'])->name('locations.destroy');
 
+    // Direct CRUD for Municipalities and Barangays
+    Route::post('locations/store-municipality', [LocationManagementController::class, 'storeMunicipality'])->name('locations.store-municipality');
+    Route::post('locations/store-barangay', [LocationManagementController::class, 'storeBarangay'])->name('locations.store-barangay');
+    Route::put('locations/update-municipality/{id}', [LocationManagementController::class, 'updateMunicipality'])->name('locations.update-municipality');
+    Route::put('locations/update-barangay/{id}', [LocationManagementController::class, 'updateBarangay'])->name('locations.update-barangay');
+    Route::delete('locations/destroy-municipality/{id}', [LocationManagementController::class, 'destroyMunicipality'])->name('locations.destroy-municipality');
+    Route::delete('locations/destroy-barangay/{id}', [LocationManagementController::class, 'destroyBarangay'])->name('locations.destroy-barangay');
+
     // Events Management
     Route::get('events', [EventController::class, 'index'])->name('events.index');
     Route::get('events/create', [EventController::class, 'create'])->name('events.create');
@@ -148,6 +156,10 @@ Route::middleware(['isAdminOrStaff', 'preventBackHistory'])->group(function () {
     Route::put('admin/inventory/item/{id}',                        [InventoryController::class, 'updateItem'])->name('admin.inventory.item.update');
     Route::delete('admin/inventory/item/{id}',                     [InventoryController::class, 'destroyItem'])->name('admin.inventory.item.destroy');
 
+    // Inventory Disposal
+    Route::get('admin/inventory/disposal-history',          [InventoryController::class, 'disposalHistory'])->name('admin.inventory.disposal.history');
+    Route::post('admin/inventory/disposal/{inventoryId}',  [InventoryController::class, 'processDisposal'])->name('admin.inventory.disposal.process');
+
     // Relief Monitor
     Route::get('admin/relief',               [ReliefMonitorController::class, 'index'])->name('admin.relief.index');
     Route::get('admin/relief/create',        [ReliefMonitorController::class, 'create'])->name('admin.relief.create');
@@ -157,6 +169,7 @@ Route::middleware(['isAdminOrStaff', 'preventBackHistory'])->group(function () {
     Route::post('admin/relief/{id}/ongoing', [ReliefMonitorController::class, 'markOngoing'])->name('admin.relief.ongoing');
     Route::post('admin/relief/{id}/status',  [ReliefMonitorController::class, 'updateStatus'])->name('admin.relief.status');
     Route::delete('admin/relief/{id}',       [ReliefMonitorController::class, 'destroy'])->name('admin.relief.destroy');
+    Route::post('admin/relief/beneficiary/{id}/mark-received', [ReliefMonitorController::class, 'markAsReceived'])->name('admin.relief.beneficiary.mark-received');
     Route::get('admin/relief/stats',         [ReliefMonitorController::class, 'getStats'])->name('admin.relief.stats');
     Route::get('admin/relief/report/pdf',   [ReliefMonitorController::class, 'downloadReport'])->name('admin.relief.report.pdf');
     Route::get('admin/relief/{id}/pdf',     [ReliefMonitorController::class, 'downloadEventReport'])->name('admin.relief.event.pdf');
@@ -184,33 +197,23 @@ Route::prefix('staff')->name('staff.')->middleware(['isStaff'])->group(function 
     Route::get('dashboard/chart/{type}/pdf', [StaffDashboardController::class, 'exportChartPdf'])->name('dashboard.chart.pdf');
 
     // Beneficiaries
-    Route::get('beneficiaries',           [StaffBeneficiaryController::class, 'index'])->name('beneficiaries.index');
-    Route::get('beneficiaries/create',    [StaffBeneficiaryController::class, 'create'])->name('beneficiaries.create');
-    Route::post('beneficiaries',          [StaffBeneficiaryController::class, 'store'])->name('beneficiaries.store');
+    Route::get('beneficiaries',              [StaffBeneficiaryController::class, 'index'])->name('beneficiaries.index');
+    Route::get('beneficiaries/consent',     [StaffBeneficiaryController::class, 'consent'])->name('beneficiaries.consent');
+    Route::get('beneficiaries/create',      [StaffBeneficiaryController::class, 'create'])->name('beneficiaries.create');
+    Route::post('beneficiaries',             [StaffBeneficiaryController::class, 'store'])->name('beneficiaries.store');
     Route::get('beneficiaries/pdf',       [StaffBeneficiaryController::class, 'pdf'])->name('beneficiaries.pdf');
     Route::get('beneficiaries/{id}',      [StaffBeneficiaryController::class, 'show'])->name('beneficiaries.show');
     Route::get('beneficiaries/{id}/edit', [StaffBeneficiaryController::class, 'edit'])->name('beneficiaries.edit');
     Route::put('beneficiaries/{id}',      [StaffBeneficiaryController::class, 'update'])->name('beneficiaries.update');
     Route::delete('beneficiaries/{id}',   [StaffBeneficiaryController::class, 'destroy'])->name('beneficiaries.destroy');
 
-    Route::get('locations', [\App\Http\Controllers\Staff\LocationController::class, 'index'])->name('staff.locations.index');
-    Route::get('locations/create', [\App\Http\Controllers\Staff\LocationController::class, 'create'])->name('staff.locations.create');
-    Route::post('locations/store-municipality', [\App\Http\Controllers\Staff\LocationController::class, 'storeMunicipality'])->name('staff.locations.store-municipality');
-    Route::post('locations/store-barangay', [\App\Http\Controllers\Staff\LocationController::class, 'storeBarangay'])->name('staff.locations.store-barangay');
-    Route::get('locations/edit-municipality/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'updateMunicipality'])->name('staff.locations.edit-municipality');
-    Route::get('locations/edit-barangay/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'updateBarangay'])->name('staff.locations.edit-barangay');
-    Route::put('locations/update-municipality/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'updateMunicipality'])->name('staff.locations.update-municipality');
-    Route::put('locations/update-barangay/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'updateBarangay'])->name('staff.locations.update-barangay');
-    Route::delete('locations/destroy-municipality/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'destroyMunicipality'])->name('staff.locations.destroy-municipality');
-    Route::delete('locations/destroy-barangay/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'destroyBarangay'])->name('staff.locations.destroy-barangay');
-
-    // Location Requests
-    Route::get('location-requests', [StaffLocationRequestController::class, 'index'])->name('location-requests.index');
-    Route::get('location-requests/create', [StaffLocationRequestController::class, 'create'])->name('location-requests.create');
-    Route::post('location-requests', [StaffLocationRequestController::class, 'store'])->name('location-requests.store');
-    Route::get('location-requests/{id}/edit', [StaffLocationRequestController::class, 'edit'])->name('location-requests.edit');
-    Route::put('location-requests/{id}', [StaffLocationRequestController::class, 'update'])->name('location-requests.update');
-    Route::delete('location-requests/{id}', [StaffLocationRequestController::class, 'destroy'])->name('location-requests.destroy');
+    Route::get('locations', [\App\Http\Controllers\Staff\LocationController::class, 'index'])->name('locations.index');
+    Route::post('locations/store-municipality', [\App\Http\Controllers\Staff\LocationController::class, 'storeMunicipality'])->name('locations.store-municipality');
+    Route::post('locations/store-barangay', [\App\Http\Controllers\Staff\LocationController::class, 'storeBarangay'])->name('locations.store-barangay');
+    Route::put('locations/update-municipality/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'updateMunicipality'])->name('locations.update-municipality');
+    Route::put('locations/update-barangay/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'updateBarangay'])->name('locations.update-barangay');
+    Route::delete('locations/destroy-municipality/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'destroyMunicipality'])->name('locations.destroy-municipality');
+    Route::delete('locations/destroy-barangay/{id}', [\App\Http\Controllers\Staff\LocationController::class, 'destroyBarangay'])->name('locations.destroy-barangay');
 
     // Recommended Beneficiaries
     Route::get('recommended',              [StaffRecommendedController::class, 'index'])->name('recommended.index');
@@ -234,6 +237,7 @@ Route::prefix('staff')->name('staff.')->middleware(['isStaff'])->group(function 
     Route::get('relief/{id}/pdf',          [\App\Http\Controllers\Staff\ReliefController::class, 'pdf'])->name('relief.pdf');
     Route::put('relief/{id}',              [\App\Http\Controllers\Staff\ReliefController::class, 'update'])->name('relief.update');
     Route::post('relief/{id}/status',     [\App\Http\Controllers\Staff\ReliefController::class, 'updateStatus'])->name('relief.updateStatus');
+    Route::post('relief/beneficiary/{id}/mark-received', [\App\Http\Controllers\Staff\ReliefController::class, 'markAsReceived'])->name('relief.beneficiary.mark-received');
     Route::delete('relief/{id}',           [\App\Http\Controllers\Staff\ReliefController::class, 'destroy'])->name('relief.destroy');
     Route::get('relief/stats',             [\App\Http\Controllers\Staff\ReliefController::class, 'getStats'])->name('relief.stats');
     
@@ -251,11 +255,6 @@ Route::prefix('staff')->name('staff.')->middleware(['isStaff'])->group(function 
     // Category show route - parameterized routes last
     Route::get('inventory/category/{id}', [\App\Http\Controllers\Staff\InventoryController::class, 'showCategory'])->name('inventory.category.show');
     Route::get('inventory/subcategory/{id}', [\App\Http\Controllers\Staff\InventoryController::class, 'showSubcategory'])->name('inventory.subcategory.show');
-
-    // Profile
-    Route::get('profile', [\App\Http\Controllers\Staff\ProfileController::class, 'show'])->name('profile.show');
-    Route::put('profile', [\App\Http\Controllers\Staff\ProfileController::class, 'update'])->name('profile.update');
-    Route::put('password', [\App\Http\Controllers\Staff\ProfileController::class, 'updatePassword'])->name('password.update');
     
     // Subcategory CRUD
     Route::get('inventory/subcategory/create/{categoryId}', [\App\Http\Controllers\Staff\InventoryController::class, 'createSubcategory'])->name('inventory.subcategory.create');
@@ -270,6 +269,15 @@ Route::prefix('staff')->name('staff.')->middleware(['isStaff'])->group(function 
     Route::get('inventory/item/{id}/edit', [\App\Http\Controllers\Staff\InventoryController::class, 'editItem'])->name('inventory.item.edit');
     Route::put('inventory/item/{id}', [\App\Http\Controllers\Staff\InventoryController::class, 'updateItem'])->name('inventory.item.update');
     Route::delete('inventory/item/{id}', [\App\Http\Controllers\Staff\InventoryController::class, 'destroyItem'])->name('inventory.item.destroy');
+
+    // Profile
+    Route::get('profile', [\App\Http\Controllers\Staff\ProfileController::class, 'show'])->name('profile.show');
+    Route::put('profile', [\App\Http\Controllers\Staff\ProfileController::class, 'update'])->name('profile.update');
+    Route::put('password', [\App\Http\Controllers\Staff\ProfileController::class, 'updatePassword'])->name('password.update');
+
+    // Inventory Disposal
+    Route::get('inventory/disposal-history', [\App\Http\Controllers\Staff\InventoryController::class, 'disposalHistory'])->name('inventory.disposal.history');
+    Route::post('inventory/disposal/{inventoryId}', [\App\Http\Controllers\Staff\InventoryController::class, 'processDisposal'])->name('inventory.disposal.process');
 
     // ── Location Management ────────────────────────────────
     // Municipalities

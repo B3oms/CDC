@@ -8,12 +8,13 @@
         <div class="breadcrumb-nav">
             <a href="{{ route('staff.inventory.index') }}">Inventory</a> /
             <a href="{{ route('staff.inventory.category.show', $item->subcategory->category_id) }}">{{ $item->subcategory->category->name }}</a> /
-            <a href="{{ route('staff.inventory.subcategory.show', $item->subcategory->id) }}">{{ $item->subcategory->name }}</a> /
+            <a href="{{ route('staff.inventory.category.show', ['id' => $item->subcategory->category_id, 'subcategory' => $item->subcategory->id]) }}">{{ $item->subcategory->name }}</a> /
             <span>Edit Item</span>
         </div>
         <h1>Edit — {{ $item->name }}</h1>
+        <p class="page-description">Update item details, quantity, or expiration date.</p>
     </div>
-    <x-back-button href="{{ route('staff.inventory.subcategory.show', $item->subcategory->id) }}" label="Back" />
+    <x-back-button href="{{ route('staff.inventory.category.show', ['id' => $item->subcategory->category_id, 'subcategory' => $item->subcategory->id]) }}" label="Back" />
 </div>
 
 <div class="form-card">
@@ -52,6 +53,12 @@
                 <input type="date" name="expiration_date"
                     value="{{ old('expiration_date', $item->expiration_date ? $item->expiration_date->format('Y-m-d') : '') }}">
             </div>
+            <div class="form-group">
+                <label>Box Code</label>
+                <input type="text" name="box_code"
+                    value="{{ old('box_code', $item->inventory ? $item->inventory->box_code : '') }}"
+                    placeholder="e.g. BOX-001">
+            </div>
             <div class="form-group full-width">
                 <label>Description</label>
                 <textarea name="description" rows="3">{{ old('description', $item->description) }}</textarea>
@@ -59,7 +66,7 @@
         </div>
         <div class="form-actions">
             <button type="submit" class="btn-primary">Save Changes</button>
-            <a href="{{ route('staff.inventory.subcategory.show', $item->subcategory->id) }}" class="btn-secondary">Cancel</a>
+            <a href="{{ route('staff.inventory.category.show', ['id' => $item->subcategory->category_id, 'subcategory' => $item->subcategory->id]) }}" class="btn-secondary">Cancel</a>
         </div>
     </form>
 </div>

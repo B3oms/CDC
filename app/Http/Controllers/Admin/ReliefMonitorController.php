@@ -365,22 +365,48 @@ class ReliefMonitorController extends Controller
     // Download individual event report as PDF
     public function downloadEventReport(Request $request, $id)
     {
-        $event = ReliefEvent::with([
-            'eventBarangays.barangay',
-            'eventBarangays.municipality',
-            'beneficiaries.beneficiary',
-            'creator',
-            'calamity',
-            'facilitators.role'
-        ])->findOrFail($id);
+        \Log::info('downloadEventReport called', ['id' => $id, 'paper_size' => $request->input('paper_size'), 'orientation' => $request->input('orientation')]);
+        
+        try {
+            $event = ReliefEvent::with([
+                'eventBarangays.barangay',
+                'eventBarangays.municipality',
+                'beneficiaries.beneficiary',
+                'creator',
+                'calamity',
+                'facilitators.role'
+            ])->findOrFail($id);
 
-        // Get paper size and orientation from request (default to A4 portrait)
-        $paperSize = $request->input('paper_size', 'A4');
-        $orientation = $request->input('orientation', 'portrait');
+            \Log::info('Event loaded successfully', ['event_id' => $event->id, 'event_name' => $event->name]);
 
-        $pdf = Pdf::loadView('admin.relief.pdf.event', compact('event'));
-        $pdf->setPaper($paperSize, $orientation);
+            // Get paper size and orientation from request (default to A4 portrait)
+            $paperSize = $request->input('paper_size', 'A4');
+            $orientation = $request->input('orientation', 'portrait');
 
-        return $pdf->download('relief-event-' . $event->name . '-' . now()->format('Y-m-d') . '.pdf');
+            $pdf = Pdf::loadView('admin.relief.pdf.event', compact('event'));
+            $pdf->setPaper($paperSize, $orientation);
+
+            \Log::info('PDF generated successfully');
+
+            return $pdf->download('relief-event-' . $event->name . '-' . now()->format('Y-m-d') . '.pdf');
+        } catch (\Exception $e) {
+            \Log::error('PDF generation failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            return back()->with('error', 'Failed to generate PDF: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Mark beneficiary as received relief
+     */
+    public function markAsReceived(Request $request, $id)
+    {
+        $reliefEventBeneficiary = ReliefEventBeneficiary::findOrFail($id);
+        
+        $reliefEventBeneficiary->update([
+            'received_relief' => $request->received,
+            'received_at' => $request->received ? now() : null,
+        ]);
+
+        return response()->json(['success' => true]);
     }
 }

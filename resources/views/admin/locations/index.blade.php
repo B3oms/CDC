@@ -4,7 +4,10 @@
 @section('content')
 
 <div class="dash-header">
-    <h1>Location Management</h1>
+    <div class="dash-header-content">
+        <h1>Location Management</h1>
+        <p class="page-description">Manage municipalities and barangays in the system.</p>
+    </div>
 </div>
 
 {{-- ===================== ALERTS ===================== --}}
@@ -24,97 +27,26 @@
 
 <div class="stats-row" style="margin-bottom:1.5rem;">
     <div class="stat-card">
-        <div class="stat-num">{{ $pendingRequests ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-clock"></i> Pending Requests</div>
+        <div class="stat-num">{{ $municipalityCount ?? 0 }}</div>
+        <div class="stat-label"><i class="fas fa-city"></i> Municipalities</div>
     </div>
     <div class="stat-card">
-        <div class="stat-num">{{ $approvedRequests ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-check-circle"></i> Approved Requests</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-num">{{ $rejectedRequests ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-times-circle"></i> Rejected Requests</div>
+        <div class="stat-num">{{ $barangayCount ?? 0 }}</div>
+        <div class="stat-label"><i class="fas fa-map-marker-alt"></i> Barangays</div>
     </div>
     <div class="stat-card">
         <div class="stat-num">{{ $totalLocations ?? 0 }}</div>
-        <div class="stat-label"><i class="fas fa-map-marker-alt"></i> Total Locations</div>
+        <div class="stat-label"><i class="fas fa-map-marked-alt"></i> Total Locations</div>
     </div>
 </div>
 
-@if($locationRequests->isEmpty())
+@if($totalLocations == 0)
     <div class="empty-state">
         <div class="empty-icon"><i class="fas fa-map-marked-alt"></i></div>
-        <h3>No location requests yet</h3>
-        <p>Staff members can submit location requests for your approval</p>
+        <h3>No locations in the system yet</h3>
+        <p>Add municipalities and barangays to get started.</p>
     </div>
 @else
-
-    {{-- ===================== PENDING REQUESTS ===================== --}}
-    @php $pendingCount = $locationRequests->where('status', 'pending')->count(); @endphp
-
-    @if($pendingCount > 0)
-    <div class="locations-section">
-        <div class="section-header">
-            <h2 class="section-title">
-                <i class="fas fa-clock"></i>
-                Pending Requests
-                <span class="badge-count">{{ $pendingCount }}</span>
-            </h2>
-        </div>
-
-        {{-- Desktop table --}}
-        <div class="table-wrapper">
-        <div class="locations-table">
-            <div class="table-header">
-                <div class="table-cell">Location Name</div>
-                <div class="table-cell">Type</div>
-                <div class="table-cell">Submitted By</div>
-                <div class="table-cell">Date</div>
-                <div class="table-cell">Status</div>
-                <div class="table-cell">Actions</div>
-            </div>
-            @foreach($locationRequests->where('status', 'pending') as $request)
-            <div class="table-row">
-                <div class="table-cell" data-label="Location">
-                    <span class="location-name">{{ $request->name }}</span>
-                </div>
-                <div class="table-cell" data-label="Type">
-                    <span class="location-type">{{ ucfirst($request->type) }}</span>
-                </div>
-                <div class="table-cell" data-label="Submitted By">
-                    <span class="submitter-info">{{ $request->requested_by_firstname }} {{ $request->requested_by_lastname }}</span>
-                </div>
-                <div class="table-cell" data-label="Date">
-                    <span class="date-info">{{ date('M d, Y', strtotime($request->created_at)) }}</span>
-                </div>
-                <div class="table-cell" data-label="Status">
-                    <span class="status-badge pending">
-                        <i class="fas fa-clock"></i> Pending
-                    </span>
-                </div>
-                <div class="table-cell" data-label="Actions">
-                    <div class="action-buttons">
-                        <form method="POST" action="{{ route('admin.location-requests.approve', $request->id) }}" style="display:contents">
-                            @csrf
-                            <button type="submit" class="btn-action btn-approve" title="Approve">
-                                <i class="fas fa-check"></i>
-                            </button>
-                        </form>
-                        <form method="POST" action="{{ route('admin.location-requests.reject', $request->id) }}" style="display:contents">
-                            @csrf
-                            <input type="hidden" name="rejection_reason" value="Rejected by admin">
-                            <button type="submit" class="btn-action btn-reject" title="Reject">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-            @endforeach
-        </div>{{-- /.locations-table --}}
-        </div>{{-- /.table-wrapper --}}
-    </div>{{-- /.locations-section --}}
-    @endif
 
     {{-- ===================== ALL SYSTEM LOCATIONS ===================== --}}
     @if($totalLocations > 0)
@@ -138,6 +70,11 @@
 
             {{-- Municipalities Tab --}}
             <div id="municipalities-tab" class="tab-content active">
+                <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" class="btn-add-location" onclick="openMunicipalityModal()">
+                        <i class="fas fa-plus"></i> Add Municipality
+                    </button>
+                </div>
                 <div class="locations-grid">
                     @foreach($municipalities as $municipality)
                     <div class="location-card municipality-card">
@@ -161,11 +98,17 @@
                                 <span>{{ $barangays->where('municipality_id', $municipality->id)->count() }} barangays</span>
                             </div>
                         </div>
-                        <div class="location-card-actions">
-                            <form method="POST" action="{{ route('admin.locations.destroy', $municipality->id) }}" style="display:contents">
+                        <div class="location-card-actions" style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                            <button type="button" class="btn-action" style="background: #3b82f6; color: white;" onclick="openEditMunicipalityModal({{ $municipality->id }}, '{{ $municipality->name }}', '{{ $municipality->province }}')" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button type="button" class="btn-action" style="background: #10b981; color: white;" onclick="openAddBarangayModal({{ $municipality->id }}, '{{ $municipality->name }}')" title="Add Barangay">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <form method="POST" action="{{ route('admin.locations.destroy-municipality', $municipality->id) }}" style="display:contents">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn-delete" onclick="return confirm('Delete this municipality?')">
+                                <button type="submit" class="btn-delete" onclick="return confirm('Delete this municipality? This will also delete all barangays under it.')">
                                     <i class="fas fa-trash"></i> Delete
                                 </button>
                             </form>
@@ -177,6 +120,11 @@
 
             {{-- Hierarchy Tab --}}
             <div id="hierarchy-tab" class="tab-content">
+                <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" class="btn-add-location" onclick="openMunicipalityModal()">
+                        <i class="fas fa-plus"></i> Add Municipality
+                    </button>
+                </div>
                 <div class="hierarchy-container">
                     @foreach($municipalities as $municipality)
                     <div class="hierarchy-item municipality-hierarchy">
@@ -187,7 +135,15 @@
                                 <span class="hierarchy-name">{{ $municipality->name }}</span>
                                 <span class="hierarchy-type">Municipality</span>
                             </div>
-                            <span class="hierarchy-count">{{ $barangays->where('municipality_id', $municipality->id)->count() }} barangays</span>
+                            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                <span class="hierarchy-count">{{ $barangays->where('municipality_id', $municipality->id)->count() }} barangays</span>
+                                <button type="button" class="btn-action" style="background: #3b82f6; color: white; width: 28px; height: 28px; font-size: 0.7rem;" onclick="event.stopPropagation(); openEditMunicipalityModal({{ $municipality->id }}, '{{ $municipality->name }}', '{{ $municipality->province }}')" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button type="button" class="btn-action" style="background: #10b981; color: white; width: 28px; height: 28px; font-size: 0.7rem;" onclick="event.stopPropagation(); openAddBarangayModal({{ $municipality->id }}, '{{ $municipality->name }}')" title="Add Barangay">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
                         </div>
                         <div id="muni-{{ $municipality->id }}" class="hierarchy-children">
                             @foreach($barangays->where('municipality_id', $municipality->id)->sortBy('name') as $barangay)
@@ -197,6 +153,18 @@
                                         <i class="fas fa-map-marker-alt"></i>
                                         <span class="hierarchy-name">{{ $barangay->name }}</span>
                                         <span class="hierarchy-type">Barangay</span>
+                                    </div>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <button type="button" class="btn-action" style="background: #3b82f6; color: white; width: 28px; height: 28px; font-size: 0.7rem;" onclick="openEditBarangayModal({{ $barangay->id }}, '{{ $barangay->name }}', {{ $barangay->municipality_id }})" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.locations.destroy-barangay', $barangay->id) }}" style="display:contents">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn-action" style="background: #ef4444; color: white; width: 28px; height: 28px; font-size: 0.7rem;" onclick="return confirm('Delete this barangay?')" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>
@@ -241,6 +209,167 @@
             <p>Approve pending requests to add locations to the system.</p>
         </div>
     @endif
+
+{{-- Municipality Modal --}}
+<div id="municipalityModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="municipalityModalTitle">Add Municipality</h3>
+            <button type="button" class="btn-close" onclick="closeMunicipalityModal()">&times;</button>
+        </div>
+        <form method="POST" action="{{ route('admin.locations.store-municipality') }}" id="municipalityForm">
+            @csrf
+            <input type="hidden" name="municipality_id" id="municipality_id" value="">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="municipality_name">Municipality Name *</label>
+                    <input type="text" id="municipality_name" name="name" required placeholder="e.g. San Rafael">
+                </div>
+                <div class="form-group">
+                    <label for="municipality_province">Province/Region *</label>
+                    <input type="text" id="municipality_province" name="province" required placeholder="e.g. Bulacan">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeMunicipalityModal()">Cancel</button>
+                <button type="submit" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{{-- Barangay Modal --}}
+<div id="barangayModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="barangayModalTitle">Add Barangay</h3>
+            <button type="button" class="btn-close" onclick="closeBarangayModal()">&times;</button>
+        </div>
+        <form method="POST" action="{{ route('admin.locations.store-barangay') }}" id="barangayForm">
+            @csrf
+            <input type="hidden" name="barangay_id" id="barangay_id" value="">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="barangay_name">Barangay Name *</label>
+                    <input type="text" id="barangay_name" name="name" required placeholder="e.g. Poblacion">
+                </div>
+                <div class="form-group">
+                    <label for="barangay_municipality">Municipality *</label>
+                    <select id="barangay_municipality" name="municipality_id" required>
+                        <option value="">Select Municipality</option>
+                        @foreach($allLocations->where('type', 'municipality') as $municipality)
+                            <option value="{{ $municipality->id }}">{{ $municipality->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeBarangayModal()">Cancel</button>
+                <button type="submit" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+// Municipality Modal
+function openMunicipalityModal() {
+    document.getElementById('municipalityModal').style.display = 'flex';
+    document.getElementById('municipalityModalTitle').textContent = 'Add Municipality';
+    document.getElementById('municipalityForm').action = '/admin/locations/store-municipality';
+    document.getElementById('municipalityForm').method = 'POST';
+    document.getElementById('municipality_id').value = '';
+    document.getElementById('municipality_name').value = '';
+    document.getElementById('municipality_province').value = '';
+}
+
+function openEditMunicipalityModal(id, name, province) {
+    document.getElementById('municipalityModal').style.display = 'flex';
+    document.getElementById('municipalityModalTitle').textContent = 'Edit Municipality';
+    document.getElementById('municipalityForm').action = '/admin/locations/update-municipality/' + id;
+    document.getElementById('municipalityForm').method = 'POST';
+    // Add _method hidden field for PUT
+    let methodField = document.getElementById('_method_field');
+    if (!methodField) {
+        methodField = document.createElement('input');
+        methodField.type = 'hidden';
+        methodField.name = '_method';
+        methodField.id = '_method_field';
+        methodField.value = 'PUT';
+        document.getElementById('municipalityForm').appendChild(methodField);
+    } else {
+        methodField.value = 'PUT';
+    }
+    document.getElementById('municipality_id').value = id;
+    document.getElementById('municipality_name').value = name;
+    document.getElementById('municipality_province').value = province;
+}
+
+function closeMunicipalityModal() {
+    document.getElementById('municipalityModal').style.display = 'none';
+    // Remove _method field if exists
+    const methodField = document.getElementById('_method_field');
+    if (methodField) {
+        methodField.remove();
+    }
+}
+
+// Barangay Modal
+function openAddBarangayModal(municipalityId, municipalityName) {
+    document.getElementById('barangayModal').style.display = 'flex';
+    document.getElementById('barangayModalTitle').textContent = 'Add Barangay to ' + municipalityName;
+    document.getElementById('barangayForm').action = '/admin/locations/store-barangay';
+    document.getElementById('barangayForm').method = 'POST';
+    document.getElementById('barangay_id').value = '';
+    document.getElementById('barangay_name').value = '';
+    document.getElementById('barangay_municipality').value = municipalityId;
+}
+
+function openEditBarangayModal(id, name, municipalityId) {
+    document.getElementById('barangayModal').style.display = 'flex';
+    document.getElementById('barangayModalTitle').textContent = 'Edit Barangay';
+    document.getElementById('barangayForm').action = '/admin/locations/update-barangay/' + id;
+    document.getElementById('barangayForm').method = 'POST';
+    // Add _method hidden field for PUT
+    let methodField = document.getElementById('_method_field_barangay');
+    if (!methodField) {
+        methodField = document.createElement('input');
+        methodField.type = 'hidden';
+        methodField.name = '_method';
+        methodField.id = '_method_field_barangay';
+        methodField.value = 'PUT';
+        document.getElementById('barangayForm').appendChild(methodField);
+    } else {
+        methodField.value = 'PUT';
+    }
+    document.getElementById('barangay_id').value = id;
+    document.getElementById('barangay_name').value = name;
+    document.getElementById('barangay_municipality').value = municipalityId;
+}
+
+function closeBarangayModal() {
+    document.getElementById('barangayModal').style.display = 'none';
+    // Remove _method field if exists
+    const methodField = document.getElementById('_method_field_barangay');
+    if (methodField) {
+        methodField.remove();
+    }
+}
+
+// Close modals when clicking outside
+window.onclick = function(event) {
+    const municipalityModal = document.getElementById('municipalityModal');
+    const barangayModal = document.getElementById('barangayModal');
+    if (event.target == municipalityModal) {
+        closeMunicipalityModal();
+    }
+    if (event.target == barangayModal) {
+        closeBarangayModal();
+    }
+}
+</script>
+@endpush
 
 @endif
 
@@ -564,6 +693,125 @@
     color: var(--clr-gray-400);
 }
 
+/* =============================================
+   MODAL
+   ============================================= */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: white;
+    border-radius: var(--radius-lg);
+    width: 90%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--clr-gray-200);
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--clr-gray-900);
+}
+
+.btn-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--clr-gray-500);
+    line-height: 1;
+}
+
+.btn-close:hover { color: var(--clr-gray-900); }
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--clr-gray-700);
+    font-size: 0.875rem;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--clr-gray-200);
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    transition: border-color .2s;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    outline: none;
+    border-color: var(--clr-primary);
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    border-top: 1px solid var(--clr-gray-200);
+}
+
+.btn-primary {
+    background: var(--clr-primary);
+    color: white;
+    padding: 0.625rem 1.25rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.btn-primary:hover { background: var(--clr-primary-hover); }
+
+.btn-secondary {
+    background: var(--clr-gray-200);
+    color: var(--clr-gray-700);
+    padding: 0.625rem 1.25rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.btn-secondary:hover { background: var(--clr-gray-300); }
+
 .empty-state h3 { font-size: 1.125rem; font-weight: 600; color: var(--clr-gray-700); margin: 0 0 .5rem; }
 .empty-state p  { color: var(--clr-gray-500); margin: 0 0 1.5rem; }
 
@@ -773,6 +1021,102 @@ function toggleHierarchy(id) {
     if (!el) return;
     el.classList.toggle('expanded');
     if (toggle) toggle.classList.toggle('expanded');
+}
+
+// Municipality Modal
+function openMunicipalityModal() {
+    document.getElementById('municipalityModal').style.display = 'flex';
+    document.getElementById('municipalityModalTitle').textContent = 'Add Municipality';
+    document.getElementById('municipalityForm').action = '/admin/locations/store-municipality';
+    document.getElementById('municipalityForm').method = 'POST';
+    document.getElementById('municipality_id').value = '';
+    document.getElementById('municipality_name').value = '';
+    document.getElementById('municipality_province').value = '';
+}
+
+function openEditMunicipalityModal(id, name, province) {
+    document.getElementById('municipalityModal').style.display = 'flex';
+    document.getElementById('municipalityModalTitle').textContent = 'Edit Municipality';
+    document.getElementById('municipalityForm').action = '/admin/locations/update-municipality/' + id;
+    document.getElementById('municipalityForm').method = 'POST';
+    // Add _method hidden field for PUT
+    let methodField = document.getElementById('_method_field');
+    if (!methodField) {
+        methodField = document.createElement('input');
+        methodField.type = 'hidden';
+        methodField.name = '_method';
+        methodField.id = '_method_field';
+        methodField.value = 'PUT';
+        document.getElementById('municipalityForm').appendChild(methodField);
+    } else {
+        methodField.value = 'PUT';
+    }
+    document.getElementById('municipality_id').value = id;
+    document.getElementById('municipality_name').value = name;
+    document.getElementById('municipality_province').value = province;
+}
+
+function closeMunicipalityModal() {
+    document.getElementById('municipalityModal').style.display = 'none';
+    // Remove _method field if exists
+    const methodField = document.getElementById('_method_field');
+    if (methodField) {
+        methodField.remove();
+    }
+}
+
+// Barangay Modal
+function openAddBarangayModal(municipalityId, municipalityName) {
+    document.getElementById('barangayModal').style.display = 'flex';
+    document.getElementById('barangayModalTitle').textContent = 'Add Barangay to ' + municipalityName;
+    document.getElementById('barangayForm').action = '/admin/locations/store-barangay';
+    document.getElementById('barangayForm').method = 'POST';
+    document.getElementById('barangay_id').value = '';
+    document.getElementById('barangay_name').value = '';
+    document.getElementById('barangay_municipality').value = municipalityId;
+}
+
+function openEditBarangayModal(id, name, municipalityId) {
+    document.getElementById('barangayModal').style.display = 'flex';
+    document.getElementById('barangayModalTitle').textContent = 'Edit Barangay';
+    document.getElementById('barangayForm').action = '/admin/locations/update-barangay/' + id;
+    document.getElementById('barangayForm').method = 'POST';
+    // Add _method hidden field for PUT
+    let methodField = document.getElementById('_method_field_barangay');
+    if (!methodField) {
+        methodField = document.createElement('input');
+        methodField.type = 'hidden';
+        methodField.name = '_method';
+        methodField.id = '_method_field_barangay';
+        methodField.value = 'PUT';
+        document.getElementById('barangayForm').appendChild(methodField);
+    } else {
+        methodField.value = 'PUT';
+    }
+    document.getElementById('barangay_id').value = id;
+    document.getElementById('barangay_name').value = name;
+    document.getElementById('barangay_municipality').value = municipalityId;
+}
+
+function closeBarangayModal() {
+    document.getElementById('barangayModal').style.display = 'none';
+    // Remove _method field if exists
+    const methodField = document.getElementById('_method_field_barangay');
+    if (methodField) {
+        methodField.remove();
+    }
+}
+
+// Close modals when clicking outside
+window.onclick = function(event) {
+    const municipalityModal = document.getElementById('municipalityModal');
+    const barangayModal = document.getElementById('barangayModal');
+    if (event.target == municipalityModal) {
+        closeMunicipalityModal();
+    }
+    if (event.target == barangayModal) {
+        closeBarangayModal();
+    }
 }
 </script>
 @endpush

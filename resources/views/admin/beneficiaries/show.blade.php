@@ -236,32 +236,39 @@
     </div>
 
     <div class="right-col">
-        {{-- Relief Distribution History --}}
+        {{-- Relief Events Attended --}}
         <div class="section-card">
-            <h3>Relief Distribution History</h3>
+            <h3>Relief Events Attended</h3>
             <table class="dist-table">
                 <thead>
                     <tr>
                         <th>Date</th>
-                        <th>Operation</th>
-                        <th>Status</th>
+                        <th>Event</th>
+                        <th>Venue</th>
+                        <th>Received Relief</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($beneficiary->distributions as $d)
+                    @forelse($beneficiary->reliefEvents as $reb)
                     <tr>
-                        <td>{{ $d->date_distributed }}</td>
-                        <td>{{ $d->reliefOperation->calamity->name ?? 'N/A' }}</td>
+                        <td>{{ $reb->reliefEvent->date ?? 'N/A' }}</td>
+                        <td>{{ $reb->reliefEvent->name ?? 'N/A' }}</td>
+                        <td>{{ $reb->reliefEvent->venue ?? 'N/A' }}</td>
                         <td>
-                            <span class="badge-{{ strtolower($d->status) }}">
-                                {{ $d->status }}
-                            </span>
+                            @if($reb->received_relief)
+                                <span style="color:#10b981;font-weight:600;">✓ Yes</span>
+                                @if($reb->received_at)
+                                    <br><small style="color:#6b7280;">{{ \Carbon\Carbon::parse($reb->received_at)->format('M d, Y h:i A') }}</small>
+                                @endif
+                            @else
+                                <span style="color:#ef4444;font-weight:600;">✗ No</span>
+                            @endif
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="3" style="text-align:center;color:#888;padding:16px;">
-                            No distributions yet.
+                        <td colspan="4" style="text-align:center;color:#888;padding:16px;">
+                            No relief events attended yet.
                         </td>
                     </tr>
                     @endforelse

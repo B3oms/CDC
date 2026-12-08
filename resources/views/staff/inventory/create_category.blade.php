@@ -4,7 +4,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Add Category</h1>
+    <div class="dash-header-content">
+        <h1>Add Category</h1>
+        <p class="page-description">Create a new inventory category for grouping relief goods.</p>
+    </div>
     <x-back-button href="{{ route('staff.inventory.index') }}" label="Back" />
 </div>
 

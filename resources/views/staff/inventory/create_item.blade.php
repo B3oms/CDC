@@ -8,12 +8,13 @@
         <div class="breadcrumb-nav">
             <a href="{{ route('staff.inventory.index') }}">Inventory</a> /
             <a href="{{ route('staff.inventory.category.show', $subcategory->category_id) }}">{{ $subcategory->category->name }}</a> /
-            <a href="{{ route('staff.inventory.subcategory.show', $subcategory->id) }}">{{ $subcategory->name }}</a> /
+            <a href="{{ route('staff.inventory.category.show', ['id' => $subcategory->category_id, 'subcategory' => $subcategory->id]) }}">{{ $subcategory->name }}</a> /
             <span>Add Item</span>
         </div>
         <h1>Add Item</h1>
+        <p class="page-description">Add a new stock item to this subcategory.</p>
     </div>
-    <x-back-button href="{{ route('staff.inventory.subcategory.show', $subcategory->id) }}" label="Back" />
+    <x-back-button href="{{ route('staff.inventory.category.show', ['id' => $subcategory->category_id, 'subcategory' => $subcategory->id]) }}" label="Back" />
 </div>
 
 <div class="form-card">
@@ -50,6 +51,12 @@
                 <input type="date" name="expiration_date"
                     value="{{ old('expiration_date') }}">
             </div>
+            <div class="form-group">
+                <label>Box Code</label>
+                <input type="text" name="box_code"
+                    value="{{ old('box_code') }}"
+                    placeholder="e.g. BOX-001">
+            </div>
             <div class="form-group full-width">
                 <label>Description</label>
                 <textarea name="description" rows="3"
@@ -58,7 +65,7 @@
         </div>
         <div class="form-actions">
             <button type="submit" class="btn-primary">Add Item</button>
-            <a href="{{ route('staff.inventory.subcategory.show', $subcategory->id) }}" class="btn-secondary">Cancel</a>
+            <a href="{{ route('staff.inventory.category.show', ['id' => $subcategory->category_id, 'subcategory' => $subcategory->id]) }}" class="btn-secondary">Cancel</a>
         </div>
     </form>
 </div>

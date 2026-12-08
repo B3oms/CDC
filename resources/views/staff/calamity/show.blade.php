@@ -1,5 +1,6 @@
 @extends('staff.layouts.app')
-@section('title', 'Calamity')
+@section('title', 'Calamity Assessment')
+@section('breadcrumb', 'Calamity Assessment')
 
 @section('content')
 <div class="dash-header">
@@ -428,7 +429,7 @@ function toggleHouseholds(barangayId) {
 function exportPdf(calamityId) {
     const form = document.createElement('form');
     form.method = 'GET';
-    form.action = `{{ route('admin.calamity.pdf', ':id') }}`.replace(':id', calamityId);
+    form.action = `{{ route('staff.calamities.pdf', ':id') }}`.replace(':id', calamityId);
     form.style.display = 'none';
 
     [['paper_size', document.getElementById('paperSize').value], ['orientation', document.getElementById('orientation').value]].forEach(([name, value]) => {

@@ -1,9 +1,13 @@
 @extends('admin.layouts.app')
-@section('title', 'Calamity Meter')
+@section('title', 'Calamity Assessment')
+@section('breadcrumb', 'Calamity Assessment')
 
 @section('content')
 <div class="dash-header">
-    <h1>Calamity Meter</h1>
+    <div class="dash-header-content">
+        <h1>Calamity Assessment</h1>
+        <p class="page-description">Track and manage calamity events and assessments.</p>
+    </div>
     <div style="display:flex;gap:10px;align-items:center;">
         <x-back-button href="{{ route('staff.dashboard') }}" label="Back" />
         <a href="{{ route('admin.calamity.create') }}" class="btn-primary">

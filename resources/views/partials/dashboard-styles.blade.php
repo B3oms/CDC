@@ -3,27 +3,41 @@
 .dash-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: 1rem;
+    background: #fff;
+    padding: 1.25rem 1.5rem;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.dash-kicker {
+    margin: 0 0 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7280;
 }
 
 .dash-header h1 {
-    color: #2c2c2a;
-    font-size: 1.75rem;
-    font-weight: 600;
+    color: #1f2937;
+    font-size: 1.6rem;
+    font-weight: 650;
     margin: 0;
 }
 
 /* ─── Calamity Meter ─────────────────────────────────── */
 .calamity-meter {
-    background: #faeeda;
+    background: #fffbeb;
     border: 1px solid #ef9f27;
-    border-radius: 6px;
-    padding: 8px 12px;
+    border-radius: 10px;
+    padding: 10px 14px;
     text-align: right;
-    min-width: 140px;
+    min-width: 150px;
     font-size: 0.85rem;
 }
 
@@ -58,6 +72,75 @@
 .calamity-meter.none .cal-label { color: #3b6d11; }
 .calamity-meter.none .cal-name  { color: #27500a; }
 
+/* ─── Overview cards ─────────────────────────────────── */
+.dash-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.dash-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.dash-stat-card:hover {
+    border-color: #c8e6c9;
+    box-shadow: 0 4px 12px rgba(26, 61, 31, 0.08);
+}
+
+.dash-stat-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #eaf3de;
+    color: #1a3d1f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.95rem;
+}
+
+.dash-stat-card--alert .dash-stat-icon {
+    background: #fef2f2;
+    color: #dc3545;
+}
+
+.dash-stat-card--warn .dash-stat-icon {
+    background: #fffbeb;
+    color: #b45309;
+}
+
+.dash-stat-body {
+    min-width: 0;
+}
+
+.dash-stat-card .stat-num {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #1a3d1f;
+    line-height: 1.15;
+}
+
+.dash-stat-card .stat-label {
+    font-size: 0.78rem;
+    color: #6b7280;
+    margin-top: 2px;
+    font-weight: 500;
+}
+
 /* ─── Charts Row ─────────────────────────────────────── */
 .charts-row {
     display: grid;
@@ -69,16 +152,16 @@
 .chart-card {
     background: #fff;
     border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 1rem;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     min-width: 0;
 }
 
 .chart-title {
     font-size: 12px;
     font-weight: 700;
-    color: #2c2c2a;
+    color: #1f2937;
     letter-spacing: 0.04em;
     margin-bottom: 0.75rem;
     text-transform: uppercase;
@@ -100,13 +183,44 @@ canvas { max-width: 100% !important; height: auto !important; }
     gap: 1.5rem;
 }
 
+.dash-expiring-card {
+    margin-bottom: 1.5rem;
+}
+
+.dash-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.dash-section-head .db-section-title {
+    margin: 0 !important;
+}
+
+.dash-section-link {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1a3d1f;
+    text-decoration: none;
+}
+
+.dash-section-link:hover {
+    text-decoration: underline;
+}
+
+.dash-expired { color: #dc3545; font-weight: 600; }
+.dash-expiring { color: #b45309; font-weight: 600; }
+.dash-empty { color: #6b7280; text-align: center; }
+
 /* ─── Section Cards (scoped to dashboard) ────────────── */
 .db-section-card {
     background: #fff !important;
     border: 1px solid #e5e7eb !important;
-    border-radius: 8px !important;
+    border-radius: 12px !important;
     padding: 1rem 1.25rem !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08) !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
     min-width: 0;
     overflow: hidden;
 }
@@ -116,7 +230,7 @@ canvas { max-width: 100% !important; height: auto !important; }
     font-weight: 700 !important;
     text-transform: uppercase !important;
     letter-spacing: 0.04em !important;
-    color: #2c2c2a !important;
+    color: #1f2937 !important;
     margin: 0 0 1rem 0 !important;
     background: transparent !important;
     padding: 0 !important;
@@ -129,7 +243,7 @@ canvas { max-width: 100% !important; height: auto !important; }
     -webkit-overflow-scrolling: touch;
     width: 100%;
     max-height: 250px;
-    border-radius: 6px;
+    border-radius: 8px;
     border: 1px solid #e5e7eb;
 }
 
@@ -233,9 +347,13 @@ canvas { max-width: 100% !important; height: auto !important; }
 
 /* ─── Stat animation ─────────────────────────────────── */
 .stat-num { transition: all 0.3s ease; }
-.stat-num.updating { color: #10b981; transform: scale(1.1); }
+.stat-num.updating { color: #1a6b2a; transform: scale(1.08); }
 
 /* ─── Responsive ─────────────────────────────────────── */
+@media (max-width: 1100px) {
+    .dash-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 1024px) {
     .charts-row  { grid-template-columns: 1fr; }
     .bottom-grid { grid-template-columns: 1fr; }
@@ -244,14 +362,14 @@ canvas { max-width: 100% !important; height: auto !important; }
 @media (max-width: 768px) {
     .dash-header h1 { font-size: 1.25rem; }
 
-    .stats-row {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.5rem;
+    .dash-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
     }
 
-    .stat-card  { padding: 0.75rem; }
-    .stat-num   { font-size: 1.3rem; }
-    .stat-label { font-size: 0.75rem; }
+    .dash-stat-card { padding: 0.85rem; }
+    .dash-stat-card .stat-num { font-size: 1.3rem; }
+    .dash-stat-card .stat-label { font-size: 0.72rem; }
 
     .charts-row  { gap: 1rem; }
     .bottom-grid { gap: 1rem; }
@@ -273,14 +391,14 @@ canvas { max-width: 100% !important; height: auto !important; }
     .dash-header { margin-bottom: 1.25rem; }
     .dash-header h1 { font-size: 1.1rem; }
 
-    .stats-row {
-        grid-template-columns: 1fr 1fr;
-        gap: 0.4rem;
+    .dash-stats-grid {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
     }
 
-    .stat-card  { padding: 0.6rem; }
-    .stat-num   { font-size: 1.1rem; }
-    .stat-label { font-size: 0.65rem; }
+    .dash-stat-card { padding: 0.75rem; }
+    .dash-stat-icon { width: 36px; height: 36px; }
+    .dash-stat-card .stat-num { font-size: 1.15rem; }
 
     .chart-card { padding: 0.75rem; }
 

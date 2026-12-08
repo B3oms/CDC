@@ -3,7 +3,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Add Staff / Partner</h1>
+    <div class="dash-header-content">
+        <h1>Add Staff / Partner</h1>
+        <p class="page-description">Create a staff or barangay partner account.</p>
+    </div>
     <x-back-button href="{{ route('admin.staff.index') }}" label="Back" />
 </div>
 

@@ -1,6 +1,6 @@
 @extends('admin.layouts.app')
 @section('title', 'Relief Event Details')
-@section('breadcrumb', 'Relief Event Details')
+@section('breadcrumb', 'Relief Events')
 
 @section('content')
 <div class="dash-header">
@@ -20,7 +20,7 @@
                 <i class="fas fa-play-circle"></i> Mark as Ongoing
             @endif
         </button>
-        <x-pdf-export-dropdown export-onclick="exportPdf({{ $event->id }})" />
+        <x-pdf-export-dropdown dropdown-id="reliefPdfOptions" paper-size-id="reliefPaperSize" orientation-id="reliefOrientation" export-onclick="exportReliefPdf({{ $event->id }})" />
         <x-back-button href="{{ route('admin.relief.index') }}" label="Back" />
     </div>
 </div>
@@ -128,8 +128,10 @@
                 <table class="data-table">
                     <thead>
                         <tr>
+                            <th>Received</th>
                             <th>#</th>
                             <th>Name</th>
+                            <th>Gender</th>
                             <th>Barangay</th>
                             <th>Family Size</th>
                             <th>Vulnerability</th>
@@ -138,8 +140,17 @@
                     <tbody>
                         @forelse($beneficiaries as $i => $beneficiary)
                         <tr>
+                            <td>
+                                <input type="checkbox"
+                                    class="relief-checkbox"
+                                    data-beneficiary-id="{{ $beneficiary->id }}"
+                                    @if($beneficiary->received_relief) checked @endif
+                                    @if($event->status !== 'Ongoing') disabled @endif
+                                    onchange="markAsReceived({{ $beneficiary->id }}, this.checked)">
+                            </td>
                             <td>{{ $i + 1 }}</td>
                             <td>{{ $beneficiary->beneficiary->first_name }} {{ $beneficiary->beneficiary->last_name }}</td>
+                            <td>{{ $beneficiary->beneficiary->gender ?? 'N/A' }}</td>
                             <td>{{ $beneficiary->beneficiary->barangay->name ?? 'N/A' }}</td>
                             <td>{{ $beneficiary->beneficiary->family_size }}</td>
                             <td>
@@ -150,7 +161,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="empty-row">No verified beneficiaries found.</td>
+                            <td colspan="7" class="empty-row">No verified beneficiaries found.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -468,6 +479,19 @@
         padding: 10px;
     }
 }
+
+/* ─── Checkbox Styling ───────────────────────────────── */
+.relief-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: #1a3d1f;
+}
+
+.relief-checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
 </style>
 @endpush
 
@@ -508,24 +532,57 @@ function toggleEventStatus(eventId, currentStatus) {
     });
 }
 
-function exportPdf(eventId) {
-    const form = document.createElement('form');
-    form.method = 'GET';
-    form.action = `{{ route('admin.relief.event.pdf', ':id') }}`.replace(':id', eventId);
-    form.style.display = 'none';
-
-    [['paper_size', document.getElementById('paperSize').value], ['orientation', document.getElementById('orientation').value]].forEach(([name, value]) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = name;
-        input.value = value;
-        form.appendChild(input);
+function exportReliefPdf(eventId) {
+    const paperSize = document.getElementById('reliefPaperSize');
+    const orientation = document.getElementById('reliefOrientation');
+    
+    if (!paperSize || !orientation) {
+        alert('Error: PDF options not found. Please try again.');
+        console.error('PDF options elements not found');
+        return;
+    }
+    
+    const url = `{{ route('admin.relief.event.pdf', ':id') }}`.replace(':id', eventId);
+    const params = new URLSearchParams({
+        paper_size: paperSize.value,
+        orientation: orientation.value
     });
+    
+    window.open(`${url}?${params.toString()}`, '_blank');
+    closePdfDropdown('reliefPdfOptions');
+}
 
-    document.body.appendChild(form);
-    form.submit();
-    document.body.removeChild(form);
-    closePdfDropdown('pdfOptions');
+function markAsReceived(beneficiaryId, isReceived) {
+    if (!confirm('Are you sure you want to mark this beneficiary as ' + (isReceived ? 'received' : 'not received') + '?')) {
+        // Revert the checkbox
+        event.target.checked = !isReceived;
+        return;
+    }
+
+    fetch(`/admin/relief/beneficiary/${beneficiaryId}/mark-received`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({ received: isReceived })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            // Reload the page to show updated status
+            window.location.reload();
+        } else {
+            alert('Error updating status: ' + data.message);
+            // Revert the checkbox
+            event.target.checked = !isReceived;
+        }
+    })
+    .catch(() => {
+        alert('Error updating status');
+        // Revert the checkbox
+        event.target.checked = !isReceived;
+    });
 }
 </script>
 @endpush

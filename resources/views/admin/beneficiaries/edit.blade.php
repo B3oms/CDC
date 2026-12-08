@@ -281,7 +281,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Edit Beneficiary</h1>
+    <div class="dash-header-content">
+        <h1>Edit Beneficiary</h1>
+        <p class="page-description">Update this beneficiary’s personal and household information.</p>
+    </div>
     <x-back-button href="{{ route('admin.beneficiaries.index') }}" label="Back" />
 </div>
 

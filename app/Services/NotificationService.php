@@ -89,6 +89,49 @@ class NotificationService
     }
 
     /**
+     * Create notification when an inventory item is disposed
+     */
+    public static function inventoryDisposed($inventoryId, $quantityDisposed, $disposalType, $disposedByUserId): void
+    {
+        $inventory = \App\Models\Inventory::with('item')->find($inventoryId);
+        if (!$inventory || !$inventory->item) {
+            \Log::error('Inventory or item not found for disposal notification', ['inventory_id' => $inventoryId]);
+            return;
+        }
+
+        // Notify admin users
+        $adminUsers = User::whereHas('role', function ($q) {
+            $q->where('name', 'Admin');
+        })->get();
+
+        \Log::info('Admin users to notify for disposal', ['count' => $adminUsers->count()]);
+
+        $disposalTypeText = $disposalType === 'throw' ? 'thrown away' : 'disposed';
+        $disposalText = "Item '{$inventory->item->name}' - {$quantityDisposed} units {$disposalTypeText}";
+
+        foreach ($adminUsers as $admin) {
+            if ($admin->id === $disposedByUserId) {
+                \Log::info('Skipping notification for disposing user', ['user_id' => $admin->id]);
+                continue;
+            }
+
+            try {
+                Notification::createNotification(
+                    $admin->id,
+                    'inventory_disposal',
+                    'Inventory Item Disposed',
+                    $disposalText,
+                    'inventory',
+                    $inventory->item->id
+                );
+                \Log::info('Disposal notification created', ['admin_id' => $admin->id, 'item' => $inventory->item->name]);
+            } catch (\Exception $e) {
+                \Log::error('Failed to create disposal notification', ['error' => $e->getMessage()]);
+            }
+        }
+    }
+
+    /**
      * Create notification when a beneficiary is added
      */
     public static function beneficiaryAdded($beneficiaryId, $addedByUserId): void

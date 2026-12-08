@@ -145,7 +145,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Beneficiary Interview Form</h1>
+    <div class="dash-header-content">
+        <h1>Beneficiary Interview Form</h1>
+        <p class="page-description">Record beneficiary details from the interview.</p>
+    </div>
     <x-back-button href="{{ route('staff.beneficiaries.index') }}" label="Back" />
 </div>
 
@@ -226,7 +229,6 @@
                         <option value="Married"  {{ old('civil_status') == 'Married'  ? 'selected' : '' }}>Married</option>
                         <option value="Widowed"  {{ old('civil_status') == 'Widowed'  ? 'selected' : '' }}>Widowed</option>
                         <option value="Separated" {{ old('civil_status') == 'Separated' ? 'selected' : '' }}>Separated</option>
-                        <option value="Divorced" {{ old('civil_status') == 'Divorced' ? 'selected' : '' }}>Divorced</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -307,7 +309,7 @@
                     <label>
                         Indigenous Group
                     </label>
-                    <select name="indigenous_group">
+                    <select name="indigenous_group" id="indigenous_group" onchange="toggleOtherIndigenous()">
                         <option value="">-- Select --</option>
                         <option value="Ifugao" {{ old('indigenous_group') == 'Ifugao' ? 'selected' : '' }}>Ifugao</option>
                         <option value="Kalinga" {{ old('indigenous_group') == 'Kalinga' ? 'selected' : '' }}>Kalinga</option>
@@ -319,8 +321,13 @@
                         <option value="Yogad" {{ old('indigenous_group') == 'Yogad' ? 'selected' : '' }}>Yogad</option>
                         <option value="Atta" {{ old('indigenous_group') == 'Atta' ? 'selected' : '' }}>Atta</option>
                         <option value="Aeta" {{ old('indigenous_group') == 'Aeta' ? 'selected' : '' }}>Aeta</option>
+                        <option value="Other" {{ old('indigenous_group') == 'Other' ? 'selected' : '' }}>Others (specify)</option>
                         <option value="None" {{ old('indigenous_group') == 'None' ? 'selected' : '' }}>None</option>
                     </select>
+                </div>
+                <div class="form-group" id="other_indigenous_container" style="display: none;">
+                    <label>Please specify indigenous group</label>
+                    <input type="text" name="other_indigenous_group" value="{{ old('other_indigenous_group') }}" placeholder="Enter indigenous group">
                 </div>
             </div>
         </div>
@@ -384,7 +391,7 @@
         <div class="interview-section">
             <div class="interview-section-title">Verification Criteria</div>
             <p class="hint" style="margin-bottom:1rem;">
-                Beneficiary must meet at least <strong>3 of 6 criteria</strong> to be verified.
+                Beneficiary must meet at least <strong>4 of 8 criteria</strong> to be verified.
             </p>
             <div class="form-grid">
                 <div class="form-group">
@@ -429,8 +436,18 @@
                 </div>
                 <div class="form-group">
                     <label>
+                        Solo Parent?
+                        <span class="criteria-badge" id="crit-solo-parent">Criteria 5: Solo parent</span>
+                    </label>
+                    <select name="is_solo_parent" onchange="updateCriteria()">
+                        <option value="0" {{ old('is_solo_parent') == '0' ? 'selected' : '' }}>No</option>
+                        <option value="1" {{ old('is_solo_parent') == '1' ? 'selected' : '' }}>Yes</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>
                         4Ps Member
-                        <span class="criteria-badge" id="crit-4ps">Criteria 5: 4Ps member</span>
+                        <span class="criteria-badge" id="crit-4ps">Criteria 6: 4Ps member</span>
                     </label>
                     <select name="is_4ps_member" onchange="updateCriteria()">
                         <option value="">-- Select --</option>
@@ -441,7 +458,7 @@
                 <div class="form-group">
                     <label>
                         Person with Disability (PWD)
-                        <span class="criteria-badge" id="crit-pwd">Criteria 6: PWD present</span>
+                        <span class="criteria-badge" id="crit-pwd">Criteria 7: PWD present</span>
                     </label>
                     <select name="is_pwd" id="pwd-select" onchange="togglePwdType(); updateCriteria()">
                         <option value="">-- Select --</option>
@@ -451,6 +468,64 @@
                 </div>
             </div>
 
+            {{-- PWD Type Section --}}
+            <div class="form-grid" style="margin-top:1.5rem;">
+                <div class="form-group" id="pwd-type-group" style="display:none;">
+                    <label>
+                        Type of Disability
+                        <span class="required">*</span>
+                    </label>
+                    <select name="pwd_type" id="pwd-type-select">
+                        <option value="">-- Select Type --</option>
+                        <option value="visual" {{ old('pwd_type') == 'visual' ? 'selected' : '' }}>Visual Impairment</option>
+                        <option value="hearing" {{ old('pwd_type') == 'hearing' ? 'selected' : '' }}>Hearing Impairment</option>
+                        <option value="mobility" {{ old('pwd_type') == 'mobility' ? 'selected' : '' }}>Mobility Impairment</option>
+                        <option value="cognitive" {{ old('pwd_type') == 'cognitive' ? 'selected' : '' }}>Cognitive Disability</option>
+                        <option value="psychosocial" {{ old('pwd_type') == 'psychosocial' ? 'selected' : '' }}>Psychosocial Disability</option>
+                        <option value="multiple" {{ old('pwd_type') == 'multiple' ? 'selected' : '' }}>Multiple Disabilities</option>
+                        <option value="other" {{ old('pwd_type') == 'other' ? 'selected' : '' }}>Other</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        {{-- Section 4: House Assessment --}}
+        <div class="interview-section">
+            <div class="interview-section-title">House Assessment</div>
+            <p class="hint" style="margin-bottom:1rem;">
+                Please assess the beneficiary's house structure and materials.
+            </p>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>
+                        Number of Stories
+                        <span class="criteria-badge" id="crit-stories">Criteria 8: 1-2 stories</span>
+                    </label>
+                    <select name="house_stories" onchange="updateCriteria()">
+                        <option value="">-- Select --</option>
+                        <option value="1" {{ old('house_stories') == '1' ? 'selected' : '' }}>1 Story</option>
+                        <option value="2" {{ old('house_stories') == '2' ? 'selected' : '' }}>2 Stories</option>
+                        <option value="3" {{ old('house_stories') == '3' ? 'selected' : '' }}>3 Stories</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>
+                        House Materials
+                        <span class="criteria-badge" id="crit-materials">Criteria 8: Light/Salvage</span>
+                    </label>
+                    <select name="house_materials" onchange="updateCriteria()">
+                        <option value="">-- Select --</option>
+                        <option value="light" {{ old('house_materials') == 'light' ? 'selected' : '' }}>Light Materials</option>
+                        <option value="salvage" {{ old('house_materials') == 'salvage' ? 'selected' : '' }}>Salvage Materials</option>
+                        <option value="concrete" {{ old('house_materials') == 'concrete' ? 'selected' : '' }}>Concrete</option>
+                    </select>
+                </div>
+                <div class="form-group full-width">
+                    <label>House Description</label>
+                    <textarea name="house_description" rows="3"
+                        placeholder="Describe the house condition, size, and other relevant details">{{ old('house_description') }}</textarea>
+                </div>
+            </div>
             {{-- PWD Type Section --}}
             <div class="form-grid" style="margin-top:1.5rem;">
                 <div class="form-group" id="pwd-type-group" style="display:none;">
@@ -501,25 +576,57 @@
             <a href="{{ route('staff.beneficiaries.index') }}" class="btn-secondary">Cancel</a>
         </div>
     </form>
+    </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
+function toggleOtherIndigenous() {
+    const select = document.getElementById('indigenous_group');
+    const container = document.getElementById('other_indigenous_container');
+    
+    if (select.value === 'Other') {
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+}
+
+function toggleForm() {
+    const checkbox = document.getElementById('consent-checkbox');
+    const formContainer = document.getElementById('interview-form-container');
+    const consentField = document.getElementById('consent-field');
+    
+    if (checkbox.checked) {
+        formContainer.style.display = 'block';
+        consentField.value = '1';
+    } else {
+        formContainer.style.display = 'none';
+        consentField.value = '';
+    }
+}
+
 function updateCriteria() {
     const income   = parseFloat(document.querySelector('[name="monthly_income"]').value) || 0;
     const family   = parseInt(document.querySelector('[name="family_size"]').value) || 0;
     const children = parseInt(document.querySelector('[name="children_count"]').value) || 0;
     const senior   = document.querySelector('[name="has_senior"]').value === '1';
+    const soloParent = document.querySelector('[name="is_solo_parent"]').value === '1';
     const fourPs   = document.querySelector('[name="is_4ps_member"]').value === '1';
     const pwd      = document.querySelector('[name="is_pwd"]').value === '1';
+    const stories  = parseInt(document.querySelector('[name="house_stories"]').value) || 0;
+    const materials = document.querySelector('[name="house_materials"]').value;
 
     const c1 = income <= 10000;
     const c2 = family >= 4;
     const c3 = children >= 2;
     const c4 = senior;
-    const c5 = fourPs;
-    const c6 = pwd;
+    const c5 = soloParent;
+    const c6 = fourPs;
+    const c7 = pwd;
+    // House criteria: 1-2 stories AND light/salvage materials (not concrete)
+    const c8 = (stories >= 1 && stories <= 2) && (materials === 'light' || materials === 'salvage');
 
     let count = 0;
     if (c1) count++;
@@ -528,29 +635,34 @@ function updateCriteria() {
     if (c4) count++;
     if (c5) count++;
     if (c6) count++;
+    if (c7) count++;
+    if (c8) count++;
 
     // Update badges
     document.getElementById('crit-income').className   = 'criteria-badge ' + (c1 ? 'met' : '');
     document.getElementById('crit-family').className   = 'criteria-badge ' + (c2 ? 'met' : '');
     document.getElementById('crit-children').className = 'criteria-badge ' + (c3 ? 'met' : '');
     document.getElementById('crit-senior').className   = 'criteria-badge ' + (c4 ? 'met' : '');
-    document.getElementById('crit-4ps').className       = 'criteria-badge ' + (c5 ? 'met' : '');
-    document.getElementById('crit-pwd').className        = 'criteria-badge ' + (c6 ? 'met' : '');
+    document.getElementById('crit-solo-parent').className = 'criteria-badge ' + (c5 ? 'met' : '');
+    document.getElementById('crit-4ps').className       = 'criteria-badge ' + (c6 ? 'met' : '');
+    document.getElementById('crit-pwd').className        = 'criteria-badge ' + (c7 ? 'met' : '');
+    document.getElementById('crit-stories').className    = 'criteria-badge ' + (c8 ? 'met' : '');
+    document.getElementById('crit-materials').className  = 'criteria-badge ' + (c8 ? 'met' : '');
 
     const countEl   = document.getElementById('criteria-count');
     const verdictEl = document.getElementById('criteria-verdict');
     const resultEl  = document.getElementById('criteria-result');
 
-    countEl.textContent = count + '/6 criteria met';
+    countEl.textContent = count + '/8 criteria met';
 
-    if (count >= 4) {
+    if (count >= 5) {
         verdictEl.textContent = '✓ Will be verified — High Vulnerability';
         resultEl.className    = 'criteria-result high';
-    } else if (count === 3) {
+    } else if (count >= 4) {
         verdictEl.textContent = '✓ Will be verified — Medium Vulnerability';
         resultEl.className    = 'criteria-result medium';
     } else {
-        verdictEl.textContent = '✗ Will NOT be verified (' + count + '/6 — needs at least 3)';
+        verdictEl.textContent = '✗ Will NOT be verified (' + count + '/8 — needs at least 4)';
         resultEl.className    = 'criteria-result low';
     }
 }

@@ -66,6 +66,12 @@
                         @endif
                     </span>
                 </div>
+                @if($item->inventory?->box_code)
+                <div class="meta-row">
+                    <span class="meta-label">Box Code</span>
+                    <span class="meta-value">{{ $item->inventory->box_code }}</span>
+                </div>
+                @endif
             </div>
         </div>
         <div class="inventory-card-actions">
@@ -82,6 +88,51 @@
     @endforeach
 </div>
 @endif
+
+{{-- Disposal Modal --}}
+<div id="disposalModal" style="display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;background-color:rgba(0,0,0,0.5);">
+    <div style="background-color:#fefefe;margin:10% auto;padding:20px;border:1px solid #888;border-radius:8px;width:50%;max-width:500px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h3 style="margin:0;color:#1f2937;">Dispose Item</h3>
+            <button onclick="closeDisposalModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:#6b7280;">&times;</button>
+        </div>
+        
+        <div style="margin-bottom:1rem;padding:1rem;background:#f9fafb;border-radius:6px;border:1px solid #e5e7eb;">
+            <p style="margin:0.25rem 0;color:#374151;"><strong>Item:</strong> <span id="disposalItemName"></span></p>
+            <p style="margin:0.25rem 0;color:#374151;"><strong>Available Quantity:</strong> <span id="disposalMaxQuantity"></span></p>
+        </div>
+
+        <form id="disposalForm" method="POST" onsubmit="event.preventDefault();submitDisposalForm();">
+            @csrf
+            <input type="hidden" name="inventory_id" id="disposalInventoryId">
+            
+            <div style="margin-bottom:1rem;">
+                <label style="display:block;margin-bottom:0.5rem;font-weight:500;color:#374151;">Disposal Action *</label>
+                <select name="disposal_type" id="disposalType" required onchange="toggleOtherDescription()" style="width:100%;padding:0.625rem;border:1px solid #d1d5db;border-radius:6px;font-size:0.875rem;">
+                    <option value="">-- Select Action --</option>
+                    <option value="throw">Throw Away</option>
+                    <option value="others">Other (Specify)</option>
+                </select>
+            </div>
+
+            <div id="otherDescriptionGroup" style="margin-bottom:1rem;display:none;">
+                <label style="display:block;margin-bottom:0.5rem;font-weight:500;color:#374151;">Description *</label>
+                <textarea name="other_description" id="otherDescription" rows="3" placeholder="Describe what you did with the items..." style="width:100%;padding:0.625rem;border:1px solid #d1d5db;border-radius:6px;font-size:0.875rem;"></textarea>
+            </div>
+
+            <div style="margin-bottom:1rem;">
+                <label style="display:block;margin-bottom:0.5rem;font-weight:500;color:#374151;">Quantity to Dispose *</label>
+                <input type="number" name="quantity_disposed" id="disposalQuantity" required min="1" style="width:100%;padding:0.625rem;border:1px solid #d1d5db;border-radius:6px;font-size:0.875rem;">
+                <small style="color:#6b7280;">Maximum available: <span id="disposalMaxQuantitySmall"></span></small>
+            </div>
+
+            <div style="display:flex;gap:1rem;justify-content:flex-end;margin-top:1.5rem;">
+                <button type="button" onclick="closeDisposalModal()" style="background:#6b7280;color:white;border:none;padding:0.75rem 1.5rem;border-radius:6px;font-size:0.875rem;font-weight:500;cursor:pointer;">Cancel</button>
+                <button type="submit" style="background:#dc3545;color:white;border:none;padding:0.75rem 1.5rem;border-radius:6px;font-size:0.875rem;font-weight:500;cursor:pointer;">Confirm Disposal</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('styles')
@@ -308,4 +359,78 @@
     }
 }
 </style>
+@endpush
+
+@push('scripts')
+<script>
+function openDisposalModal(inventoryId, itemName, quantity, unit) {
+    const modal = document.getElementById('disposalModal');
+    if (!modal) {
+        alert('Disposal modal not found. Please navigate to the Inventory page to dispose items.');
+        return;
+    }
+    
+    document.getElementById('disposalInventoryId').value = inventoryId;
+    document.getElementById('disposalItemName').textContent = itemName;
+    document.getElementById('disposalMaxQuantity').textContent = quantity + ' ' + unit;
+    document.getElementById('disposalMaxQuantitySmall').textContent = quantity + ' ' + unit;
+    document.getElementById('disposalQuantity').max = quantity;
+    document.getElementById('disposalQuantity').value = quantity;
+    modal.style.display = 'block';
+}
+
+function closeDisposalModal() {
+    const modal = document.getElementById('disposalModal');
+    if (modal) {
+        modal.style.display = 'none';
+        const form = document.getElementById('disposalForm');
+        if (form) {
+            form.reset();
+        }
+        const otherGroup = document.getElementById('otherDescriptionGroup');
+        if (otherGroup) {
+            otherGroup.style.display = 'none';
+        }
+    }
+}
+
+function toggleOtherDescription() {
+    const disposalType = document.getElementById('disposalType').value;
+    const otherGroup = document.getElementById('otherDescriptionGroup');
+    const otherInput = document.getElementById('otherDescription');
+
+    if (disposalType === 'others') {
+        otherGroup.style.display = 'block';
+        otherInput.required = true;
+    } else {
+        otherGroup.style.display = 'none';
+        otherInput.required = false;
+        otherInput.value = '';
+    }
+}
+
+function submitDisposalForm() {
+    const form = document.getElementById('disposalForm');
+    const inventoryId = document.getElementById('disposalInventoryId').value;
+    
+    console.log('submitDisposalForm called, inventoryId:', inventoryId);
+    
+    if (!inventoryId) {
+        alert('Error: Inventory ID is missing');
+        return;
+    }
+    
+    form.action = `/admin/inventory/disposal/${inventoryId}`;
+    console.log('Form action set to:', form.action);
+    
+    form.submit();
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('disposalModal');
+    if (modal && event.target == modal) {
+        closeDisposalModal();
+    }
+}
+</script>
 @endpush

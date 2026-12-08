@@ -13,20 +13,6 @@ class LocationManagementController extends Controller
 {
     public function index()
     {
-        // Get all location requests with user details (for pending section)
-        $locationRequests = DB::table('location_requests')
-            ->leftJoin('users as requested_by', 'location_requests.requested_by', '=', 'requested_by.id')
-            ->leftJoin('users as approved_by', 'location_requests.approved_by', '=', 'approved_by.id')
-            ->select(
-                'location_requests.*',
-                'requested_by.first_name as requested_by_firstname',
-                'requested_by.last_name as requested_by_lastname',
-                'approved_by.first_name as approved_by_firstname',
-                'approved_by.last_name as approved_by_lastname'
-            )
-            ->orderBy('location_requests.created_at', 'desc')
-            ->get();
-
         // Get all actual locations from the system
         $municipalities = DB::table('municipalities')
             ->orderBy('name')
@@ -34,7 +20,6 @@ class LocationManagementController extends Controller
             ->map(function ($municipality) {
                 $municipality->type = 'municipality';
                 $municipality->province = $municipality->province;
-                $municipality->approved_at = $municipality->created_at;
                 return $municipality;
             });
 
@@ -47,7 +32,6 @@ class LocationManagementController extends Controller
             ->map(function ($barangay) {
                 $barangay->type = 'barangay';
                 $barangay->province = $barangay->province;
-                $barangay->approved_at = $barangay->created_at;
                 return $barangay;
             });
 
@@ -55,17 +39,14 @@ class LocationManagementController extends Controller
         $allLocations = $municipalities->concat($barangays);
 
         // Get statistics
-        $pendingRequests = $locationRequests->where('status', 'pending')->count();
-        $approvedRequests = $locationRequests->where('status', 'approved')->count();
-        $rejectedRequests = $locationRequests->where('status', 'rejected')->count();
+        $municipalityCount = $municipalities->count();
+        $barangayCount = $barangays->count();
         $totalLocations = $allLocations->count();
-        
+
         return view('admin.locations.index', compact(
-            'locationRequests',
             'allLocations',
-            'pendingRequests',
-            'approvedRequests',
-            'rejectedRequests',
+            'municipalityCount',
+            'barangayCount',
             'totalLocations'
         ));
     }
@@ -427,14 +408,174 @@ class LocationManagementController extends Controller
         }
     }
     
+    // ──────────────────────────────────────────────────────
+    // Direct CRUD for Municipalities (similar to Staff)
+    // ──────────────────────────────────────────────────────
+    public function storeMunicipality(Request $request)
+    {
+        $data = $request->validate([
+            'name'     => 'required|string|max:100',
+            'province' => 'required|string|max:100',
+        ]);
+
+        // Check for duplicates
+        $exists = DB::table('municipalities')
+            ->whereRaw('LOWER(name) = ?', [strtolower($data['name'])])
+            ->where('province', $data['province'])
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withErrors(['name' => "'{$data['name']}' already exists in {$data['province']}."])
+                ->withInput();
+        }
+
+        DB::table('municipalities')->insert([
+            'name'       => $data['name'],
+            'province'   => $data['province'],
+            'status'     => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return redirect()
+            ->route('admin.locations.index')
+            ->with('success', "Municipality '{$data['name']}' added successfully.");
+    }
+
+    public function updateMunicipality(Request $request, $id)
+    {
+        $data = $request->validate([
+            'name'     => 'required|string|max:100',
+            'province' => 'required|string|max:100',
+        ]);
+
+        // Check for duplicates (excluding current record)
+        $exists = DB::table('municipalities')
+            ->where('id', '!=', $id)
+            ->whereRaw('LOWER(name) = ?', [strtolower($data['name'])])
+            ->where('province', $data['province'])
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withErrors(['name' => "'{$data['name']}' already exists in {$data['province']}."])
+                ->withInput();
+        }
+
+        DB::table('municipalities')->where('id', $id)->update([
+            'name'       => $data['name'],
+            'province'   => $data['province'],
+            'updated_at' => now(),
+        ]);
+
+        return redirect()
+            ->route('admin.locations.index')
+            ->with('success', "Municipality updated successfully.");
+    }
+
+    public function destroyMunicipality($id)
+    {
+        // Check if any barangays are linked
+        $barangayCount = DB::table('barangays')
+            ->where('municipality_id', $id)
+            ->count();
+
+        if ($barangayCount > 0) {
+            return back()->with('error', "Cannot delete — this municipality has {$barangayCount} barangay(s) linked to it. Delete the barangays first.");
+        }
+
+        $muni = DB::table('municipalities')->where('id', $id)->first();
+        DB::table('municipalities')->where('id', $id)->delete();
+
+        return redirect()
+            ->route('admin.locations.index')
+            ->with('success', "Municipality '{$muni->name}' deleted successfully.");
+    }
+
+    // ──────────────────────────────────────────────────────
+    // Direct CRUD for Barangays (similar to Staff)
+    // ──────────────────────────────────────────────────────
+    public function storeBarangay(Request $request)
+    {
+        $data = $request->validate([
+            'name'            => 'required|string|max:100',
+            'municipality_id' => 'required|exists:municipalities,id',
+        ]);
+
+        // Check for duplicates
+        $exists = DB::table('barangays')
+            ->whereRaw('LOWER(name) = ?', [strtolower($data['name'])])
+            ->where('municipality_id', $data['municipality_id'])
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withErrors(['name' => "Barangay '{$data['name']}' already exists in this municipality."])
+                ->withInput();
+        }
+
+        DB::table('barangays')->insert([
+            'name'            => $data['name'],
+            'municipality_id' => $data['municipality_id'],
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        return redirect()
+            ->route('admin.locations.index')
+            ->with('success', "Barangay '{$data['name']}' added successfully.");
+    }
+
+    public function updateBarangay(Request $request, $id)
+    {
+        $data = $request->validate([
+            'name'            => 'required|string|max:100',
+            'municipality_id' => 'required|exists:municipalities,id',
+        ]);
+
+        // Check for duplicates (excluding current record)
+        $exists = DB::table('barangays')
+            ->where('id', '!=', $id)
+            ->whereRaw('LOWER(name) = ?', [strtolower($data['name'])])
+            ->where('municipality_id', $data['municipality_id'])
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withErrors(['name' => "Barangay '{$data['name']}' already exists in this municipality."])
+                ->withInput();
+        }
+
+        DB::table('barangays')->where('id', $id)->update([
+            'name'            => $data['name'],
+            'municipality_id' => $data['municipality_id'],
+            'updated_at'      => now(),
+        ]);
+
+        return redirect()
+            ->route('admin.locations.index')
+            ->with('success', "Barangay updated successfully.");
+    }
+
+    public function destroyBarangay($id)
+    {
+        $bgy = DB::table('barangays')->where('id', $id)->first();
+        DB::table('barangays')->where('id', $id)->delete();
+
+        return redirect()
+            ->route('admin.locations.index')
+            ->with('success', "Barangay '{$bgy->name}' deleted successfully.");
+    }
+
     public function destroy($id)
     {
         try {
             DB::beginTransaction();
-            
+
             // First check if it's a location request
             $locationRequest = DB::table('location_requests')->where('id', $id)->first();
-            
+
             if ($locationRequest) {
                 // Delete actual location record if approved
                 if ($locationRequest->status === 'approved') {
@@ -452,14 +593,14 @@ class LocationManagementController extends Controller
                             ->delete();
                     }
                 }
-                
+
                 // Delete request
                 DB::table('location_requests')->where('id', $id)->delete();
-                
+
                 DB::commit();
                 return redirect()->back()->with('success', 'Location request deleted successfully!');
             }
-            
+
             // If not a location request, check if it's a direct municipality
             $municipality = DB::table('municipalities')->where('id', $id)->first();
             if ($municipality) {
@@ -469,27 +610,27 @@ class LocationManagementController extends Controller
                     DB::rollBack();
                     return redirect()->back()->with('error', 'Cannot delete municipality: It has ' . $barangayCount . ' barangay(s) assigned. Delete barangays first.');
                 }
-                
+
                 // Delete the municipality
                 DB::table('municipalities')->where('id', $id)->delete();
-                
+
                 DB::commit();
                 return redirect()->back()->with('success', 'Municipality deleted successfully!');
             }
-            
+
             // If not a municipality, check if it's a barangay
             $barangay = DB::table('barangays')->where('id', $id)->first();
             if ($barangay) {
                 // Delete the barangay
                 DB::table('barangays')->where('id', $id)->delete();
-                
+
                 DB::commit();
                 return redirect()->back()->with('success', 'Barangay deleted successfully!');
             }
-            
+
             DB::rollBack();
             return redirect()->back()->with('error', 'Location not found');
-            
+
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Destroy error: ' . $e->getMessage());

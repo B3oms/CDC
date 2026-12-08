@@ -33,6 +33,12 @@ class BeneficiaryController extends Controller
         ->when($request->is_4ps_member !== null, function ($q) use ($request) {
             $q->where('is_4ps_member', $request->is_4ps_member);
         })
+        ->when($request->indigenous_group, function ($q) use ($request) {
+            $q->where('indigenous_group', $request->indigenous_group);
+        })
+        ->when($request->is_pwd !== null, function ($q) use ($request) {
+            $q->where('is_pwd', $request->is_pwd);
+        })
         ->when($request->status, function ($q) use ($request) {
             if ($request->status === 'verified') {
                 $q->where('is_verified', 1);
@@ -55,6 +61,7 @@ class BeneficiaryController extends Controller
             'barangay',
             'interviewer',
             'distributions.reliefOperation.calamity',
+            'reliefEvents.reliefEvent.calamity',
         ])->findOrFail($id);
 
         return view('admin.beneficiaries.show', compact('beneficiary'));
@@ -77,6 +84,12 @@ class BeneficiaryController extends Controller
                 })
                 ->when($request->is_4ps_member !== null && $request->is_4ps_member !== '', function ($q) use ($request) {
                     $q->where('is_4ps_member', $request->is_4ps_member);
+                })
+                ->when($request->indigenous_group, function ($q) use ($request) {
+                    $q->where('indigenous_group', $request->indigenous_group);
+                })
+                ->when($request->is_pwd !== null && $request->is_pwd !== '', function ($q) use ($request) {
+                    $q->where('is_pwd', $request->is_pwd);
                 })
                 ->when($request->status, function ($q) use ($request) {
                     $q->where('is_verified', $request->status == 'verified');

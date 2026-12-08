@@ -4,7 +4,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Staff Management</h1>
+    <div class="dash-header-content">
+        <h1>Staff Management</h1>
+        <p class="page-description">Manage staff accounts and barangay partner access.</p>
+    </div>
     <a href="{{ route('admin.staff.create') }}" class="btn-primary" style="flex-shrink: 0; white-space: nowrap; align-self: center; width: auto !important; max-width: none !important;">+ Create</a>
 </div>
 

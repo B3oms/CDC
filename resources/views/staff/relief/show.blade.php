@@ -1,6 +1,6 @@
 @extends('staff.layouts.app')
 @section('title', 'Relief Event Details')
-@section('breadcrumb', 'Relief Event Details')
+@section('breadcrumb', 'Relief Events')
 
 @section('content')
 <div class="dash-header">
@@ -130,8 +130,10 @@
                 <table class="data-table">
                     <thead>
                         <tr>
+                            <th>Received</th>
                             <th>#</th>
                             <th>Name</th>
+                            <th>Gender</th>
                             <th>Barangay</th>
                             <th>Family Size</th>
                             <th>Vulnerability</th>
@@ -140,8 +142,17 @@
                     <tbody>
                         @forelse($beneficiaries as $i => $beneficiary)
                         <tr>
+                            <td>
+                                <input type="checkbox"
+                                    class="relief-checkbox"
+                                    data-beneficiary-id="{{ $beneficiary->id }}"
+                                    @if($beneficiary->received_relief) checked @endif
+                                    @if($event->status !== 'Ongoing') disabled @endif
+                                    onchange="markAsReceived({{ $beneficiary->id }}, this.checked)">
+                            </td>
                             <td>{{ $i + 1 }}</td>
                             <td>{{ $beneficiary->beneficiary->first_name }} {{ $beneficiary->beneficiary->last_name }}</td>
+                            <td>{{ $beneficiary->beneficiary->gender ?? 'N/A' }}</td>
                             <td>{{ $beneficiary->beneficiary->barangay->name ?? 'N/A' }}</td>
                             <td>{{ $beneficiary->beneficiary->family_size }}</td>
                             <td>
@@ -152,7 +163,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="empty-row">No verified beneficiaries found.</td>
+                            <td colspan="7" class="empty-row">No verified beneficiaries found.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -442,6 +453,19 @@
         gap: 8px;
     }
 }
+
+/* ─── Checkbox Styling ───────────────────────────────── */
+.relief-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: #1a3d1f;
+}
+
+.relief-checkbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
 </style>
 @endpush
 
@@ -500,6 +524,39 @@ function exportPdf(eventId) {
     form.submit();
     document.body.removeChild(form);
     closePdfDropdown('pdfOptions');
+}
+
+function markAsReceived(beneficiaryId, isReceived) {
+    if (!confirm('Are you sure you want to mark this beneficiary as ' + (isReceived ? 'received' : 'not received') + '?')) {
+        // Revert the checkbox
+        event.target.checked = !isReceived;
+        return;
+    }
+
+    fetch(`/staff/relief/beneficiary/${beneficiaryId}/mark-received`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        },
+        body: JSON.stringify({ received: isReceived })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            // Reload the page to show updated status
+            window.location.reload();
+        } else {
+            alert('Error updating status: ' + data.message);
+            // Revert the checkbox
+            event.target.checked = !isReceived;
+        }
+    })
+    .catch(() => {
+        alert('Error updating status');
+        // Revert the checkbox
+        event.target.checked = !isReceived;
+    });
 }
 </script>
 @endpush

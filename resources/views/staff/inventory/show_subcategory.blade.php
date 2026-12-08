@@ -77,6 +77,12 @@
                         @endif
                     </span>
                 </div>
+                @if($item->inventory?->box_code)
+                <div class="meta-row">
+                    <span class="meta-label">Box Code</span>
+                    <span class="meta-value">{{ $item->inventory->box_code }}</span>
+                </div>
+                @endif
             </div>
         </div>
         <div class="inventory-card-actions">

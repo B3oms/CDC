@@ -46,7 +46,14 @@ class BeneficiaryController extends Controller
             $query->where('is_4ps_member', $request->is_4ps_member);
         }
 
-        
+        if ($request->indigenous_group) {
+            $query->where('indigenous_group', $request->indigenous_group);
+        }
+
+        if ($request->is_pwd !== null) {
+            $query->where('is_pwd', $request->is_pwd);
+        }
+
         $beneficiaries = $query->latest()->paginate(20);
 
         return view('staff.beneficiaries.index', compact(
@@ -56,9 +63,32 @@ class BeneficiaryController extends Controller
 
     public function create()
     {
+        // Check if consent was given
+        if (!request()->has('consent') || request('consent') != '1') {
+            return redirect()->route('staff.beneficiaries.consent', [
+                'recommended_id' => request('recommended_id')
+            ]);
+        }
+
         $municipalities = Municipality::with('barangays')->get();
         $barangays = Barangay::all();
-        return view('staff.beneficiaries.create', compact('municipalities', 'barangays'));
+
+        // Load prefill data if coming from recommended beneficiary
+        $prefill = null;
+        $recommended_id = null;
+        if (request('recommended_id')) {
+            $prefill = \App\Models\RecommendedBeneficiary::find(request('recommended_id'));
+            $recommended_id = request('recommended_id');
+        }
+
+        return view('staff.beneficiaries.create', compact('municipalities', 'barangays', 'prefill', 'recommended_id'));
+    }
+
+    public function consent()
+    {
+        return view('staff.beneficiaries.consent', [
+            'recommended_id' => request('recommended_id')
+        ]);
     }
 
     public function edit($id)
@@ -82,10 +112,11 @@ class BeneficiaryController extends Controller
             'last_name'       => 'required|string|max:100|regex:/^[a-zA-Z\s]+$/',
             'suffix'          => 'nullable|string|max:20',
             'gender'          => 'required|in:Male,Female,Other',
-            'civil_status'    => 'required|in:Single,Married,Widowed,Separated,Divorced',
+            'civil_status'    => 'required|in:Single,Married,Widowed,Separated',
             'age'             => 'required|integer|min:1|max:120',
             'is_4ps_member'   => 'required|boolean',
-            'indigenous_group' => 'nullable|in:Ifugao,Kalinga,Itawes,Ybanag,Gaddang,Isneg,Malaweg,Yogad,Atta,Aeta,None',
+            'indigenous_group' => 'nullable|in:Ifugao,Kalinga,Itawes,Ybanag,Gaddang,Isneg,Malaweg,Yogad,Atta,Aeta,Other,None',
+            'other_indigenous_group' => 'nullable|string|max:255',
             'birthdate'       => 'required|date',
             'contact_number'  => 'nullable|string|regex:/^[0-9]{11}$/',
             'address'         => 'nullable|string',
@@ -94,6 +125,12 @@ class BeneficiaryController extends Controller
             'monthly_income'  => 'required|numeric|min:0',
             'children_count'  => 'required|integer|min:0',
             'has_senior'      => 'required|boolean',
+            'is_solo_parent'  => 'required|boolean',
+            'is_pwd'          => 'required|boolean',
+            'pwd_type'        => 'nullable|string',
+            'house_stories'   => 'required|integer|min:1|max:3',
+            'house_materials' => 'required|in:light,salvage,concrete',
+            'house_description' => 'nullable|string',
             'interview_notes'  => 'nullable|string',
             // Family background validation
             'spouse_name'     => 'nullable|string|max:255',
@@ -114,13 +151,17 @@ class BeneficiaryController extends Controller
             $request->monthly_income,
             $request->has_senior ?? false,
             $request->children_count,
-            $request->is_4ps_member ?? false
+            $request->is_4ps_member ?? false,
+            $request->is_solo_parent ?? false,
+            $request->is_pwd ?? false,
+            $request->house_stories ?? 0,
+            $request->house_materials
         );
 
-        $isVerified       = $criteriaMet >= 3 ? 1 : 0;
+        $isVerified       = $criteriaMet >= 4 ? 1 : 0;
         $vulnerabilityLevel = match(true) {
-            $criteriaMet >= 4 => 'High',
-            $criteriaMet == 3 => 'Medium',
+            $criteriaMet >= 5 => 'High',
+            $criteriaMet >= 4 => 'Medium',
             default           => 'Low',
         };
 
@@ -128,8 +169,8 @@ class BeneficiaryController extends Controller
         $status = 'pending';
         $rejectionDate = null;
         $scheduledDeletionDate = null;
-        
-        if ($criteriaMet < 3) {
+
+        if ($criteriaMet < 4) {
             $status = 'rejected';
             $rejectionDate = now()->toDateString();
             $scheduledDeletionDate = now()->addDays(10)->toDateString();
@@ -147,6 +188,7 @@ class BeneficiaryController extends Controller
             'age'                => $request->age,
             'is_4ps_member'      => $request->is_4ps_member,
             'indigenous_group'   => $request->indigenous_group,
+            'other_indigenous_group' => $request->other_indigenous_group,
             'birthdate'          => $request->birthdate,
             'contact_number'     => $request->contact_number,
             'address'            => $request->address,
@@ -155,6 +197,12 @@ class BeneficiaryController extends Controller
             'monthly_income'     => $request->monthly_income,
             'vulnerability_level'=> $vulnerabilityLevel,
             'has_senior'         => $request->has_senior ?? false,
+            'is_solo_parent'     => $request->is_solo_parent ?? false,
+            'is_pwd'             => $request->is_pwd ?? false,
+            'pwd_type'           => $request->pwd_type,
+            'house_stories'      => $request->house_stories,
+            'house_materials'    => $request->house_materials,
+            'house_description' => $request->house_description,
             'children_count'     => $request->children_count,
             'criteria_met'       => $criteriaMet,
             'interview_notes'    => $request->interview_notes,
@@ -222,10 +270,11 @@ class BeneficiaryController extends Controller
             'last_name'       => 'required|string|max:100|regex:/^[a-zA-Z\s]+$/',
             'suffix'          => 'nullable|string|max:20',
             'gender'          => 'required|in:Male,Female,Other',
-            'civil_status'    => 'required|in:Single,Married,Widowed,Separated,Divorced',
+            'civil_status'    => 'required|in:Single,Married,Widowed,Separated',
             'age'             => 'required|integer|min:1|max:120',
             'is_4ps_member'   => 'required|boolean',
-            'indigenous_group' => 'nullable|in:Ifugao,Kalinga,Itawes,Ybanag,Gaddang,Isneg,Malaweg,Yogad,Atta,Aeta,None',
+            'indigenous_group' => 'nullable|in:Ifugao,Kalinga,Itawes,Ybanag,Gaddang,Isneg,Malaweg,Yogad,Atta,Aeta,Other,None',
+            'other_indigenous_group' => 'nullable|string|max:255',
             'birthdate'       => 'required|date',
             'contact_number'  => 'nullable|string|regex:/^[0-9]{11}$/',
             'address'         => 'nullable|string',
@@ -234,6 +283,12 @@ class BeneficiaryController extends Controller
             'monthly_income'  => 'required|numeric|min:0',
             'children_count'  => 'required|integer|min:0',
             'has_senior'      => 'required|boolean',
+            'is_solo_parent'  => 'required|boolean',
+            'is_pwd'          => 'required|boolean',
+            'pwd_type'        => 'nullable|string',
+            'house_stories'   => 'required|integer|min:1|max:3',
+            'house_materials' => 'required|in:light,salvage,concrete',
+            'house_description' => 'nullable|string',
             'interview_notes'  => 'nullable|string',
             // Family background validation
             'spouse_name'     => 'nullable|string|max:255',
@@ -271,13 +326,17 @@ class BeneficiaryController extends Controller
             $request->monthly_income,
             $request->has_senior ?? false,
             $request->children_count,
-            $request->is_4ps_member ?? false
+            $request->is_4ps_member ?? false,
+            $request->is_solo_parent ?? false,
+            $request->is_pwd ?? false,
+            $request->house_stories ?? 0,
+            $request->house_materials
         );
 
-        $isVerified       = $criteriaMet >= 3 ? 1 : 0;
+        $isVerified       = $criteriaMet >= 4 ? 1 : 0;
         $vulnerabilityLevel = match(true) {
-            $criteriaMet >= 4 => 'High',
-            $criteriaMet == 3 => 'Medium',
+            $criteriaMet >= 5 => 'High',
+            $criteriaMet >= 4 => 'Medium',
             default           => 'Low',
         };
 
@@ -285,8 +344,8 @@ class BeneficiaryController extends Controller
         $status = 'pending';
         $rejectionDate = null;
         $scheduledDeletionDate = null;
-        
-        if ($criteriaMet < 3) {
+
+        if ($criteriaMet < 4) {
             $status = 'rejected';
             $rejectionDate = now()->toDateString();
             $scheduledDeletionDate = now()->addDays(10)->toDateString();
@@ -309,6 +368,7 @@ class BeneficiaryController extends Controller
                 'age'                => $request->age,
                 'is_4ps_member'      => $request->is_4ps_member,
                 'indigenous_group'   => $request->indigenous_group,
+                'other_indigenous_group' => $request->other_indigenous_group,
                 'birthdate'          => $request->birthdate,
                 'contact_number'     => $request->contact_number,
                 'address'            => $request->address,
@@ -316,6 +376,12 @@ class BeneficiaryController extends Controller
                 'monthly_income'     => $request->monthly_income,
                 'vulnerability_level'=> $vulnerabilityLevel,
                 'has_senior'         => $request->has_senior ?? false,
+                'is_solo_parent'     => $request->is_solo_parent ?? false,
+                'is_pwd'             => $request->is_pwd ?? false,
+                'pwd_type'           => $request->pwd_type,
+                'house_stories'      => $request->house_stories,
+                'house_materials'    => $request->house_materials,
+                'house_description' => $request->house_description,
                 'occupation'         => $request->occupation,
                 'children_count'     => $request->children_count,
                 'criteria_met'       => $criteriaMet,
@@ -377,7 +443,8 @@ class BeneficiaryController extends Controller
     {
         $beneficiary = Beneficiary::with([
             'barangay', 'interviewer',
-            'distributions.reliefOperation.calamity'
+            'distributions.reliefOperation.calamity',
+            'reliefEvents.reliefEvent.calamity'
         ])->findOrFail($id);
 
         return view('staff.beneficiaries.show', compact('beneficiary'));

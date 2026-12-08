@@ -343,30 +343,17 @@ function exportPdf(calamityId) {
     const orientation = document.getElementById('orientation').value;
     
     const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = `/admin/calamity/${calamityId}/pdf`;
+    form.method = 'GET';
+    form.action = `{{ route('admin.calamity.pdf', ':id') }}`.replace(':id', calamityId);
     form.style.display = 'none';
     
-    const csrfToken = document.querySelector('meta[name="csrf-token"]');
-    if (csrfToken) {
-        const csrfInput = document.createElement('input');
-        csrfInput.type = 'hidden';
-        csrfInput.name = '_token';
-        csrfInput.value = csrfToken.getAttribute('content');
-        form.appendChild(csrfInput);
-    }
-    
-    const paperSizeInput = document.createElement('input');
-    paperSizeInput.type = 'hidden';
-    paperSizeInput.name = 'paper_size';
-    paperSizeInput.value = paperSize;
-    form.appendChild(paperSizeInput);
-    
-    const orientationInput = document.createElement('input');
-    orientationInput.type = 'hidden';
-    orientationInput.name = 'orientation';
-    orientationInput.value = orientation;
-    form.appendChild(orientationInput);
+    [['paper_size', paperSize], ['orientation', orientation]].forEach(([name, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    });
     
     document.body.appendChild(form);
     form.submit();

@@ -36,18 +36,21 @@
         <div class="login-card">
 
             <div class="login-header">
-                @if(file_exists(public_path('images/images-5.jpeg')))
-                    <img src="{{ asset('images/images-5.jpeg') }}" alt="SPUP-CDC Logo" style="height:48px; width:auto; border-radius:50%; object-fit:cover; margin-bottom:0.25rem;">
-                @else
-                    <div class="logo-circle"><i class="fas fa-shield-halved"></i></div>
-                @endif
+                @include('partials.brand-logo')
                 <div class="login-title">Welcome back</div>
                 <div class="login-subtitle">Select your role to continue</div>
             </div>
 
             <form method="POST" action="{{ route('login.post') }}" id="loginForm" onsubmit="return validateLoginForm()">
                 @csrf
-                <input type="hidden" name="user_role" id="user_role" required>
+                <input type="hidden" name="user_role" id="user_role" value="{{ old('user_role') }}" required>
+
+                @if($errors->any())
+                    <div class="login-alert" role="alert">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>{{ $errors->first() }}</span>
+                    </div>
+                @endif
 
                 <div class="section-label">Select your role</div>
 
@@ -118,6 +121,7 @@
                         <input type="text" id="unique_id" name="unique_id"
                                placeholder="e.g. BAL-SPUP-2026-069 or BE-URAN-Y67W"
                                style="text-transform:uppercase"
+                               value="{{ old('unique_id') }}"
                                autocomplete="off">
                         @if($errors->has('unique_id'))
                             <span class="error-msg">{{ $errors->first('unique_id') }}</span>
@@ -165,7 +169,7 @@ function validateLoginForm() {
     return true;
 }
 
-function selectRole(role) {
+function selectRole(role, keepValues) {
     document.getElementById('user_role').value = role;
 
     document.querySelectorAll('.role-box').forEach(b => b.classList.remove('selected'));
@@ -174,10 +178,12 @@ function selectRole(role) {
     document.getElementById('emailForm').classList.remove('visible');
     document.getElementById('idForm').classList.remove('visible');
 
-    ['email', 'password', 'unique_id'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) { el.removeAttribute('required'); el.value = ''; }
-    });
+    if (!keepValues) {
+        ['email', 'password', 'unique_id'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) { el.removeAttribute('required'); el.value = ''; }
+        });
+    }
 
     if (role === 'beneficiary') {
         document.getElementById('idForm').classList.add('visible');
@@ -191,7 +197,7 @@ function selectRole(role) {
 
 document.addEventListener('DOMContentLoaded', function () {
     const saved = document.getElementById('user_role').value;
-    if (saved) selectRole(saved);
+    if (saved) selectRole(saved, true);
 });
 </script>
 

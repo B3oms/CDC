@@ -12,6 +12,13 @@ class ReliefEventBeneficiary extends Model
         'relief_event_id',
         'barangay_id',
         'beneficiary_id',
+        'received_relief',
+        'received_at',
+    ];
+
+    protected $casts = [
+        'received_relief' => 'boolean',
+        'received_at' => 'datetime',
     ];
 
     public function reliefEvent()

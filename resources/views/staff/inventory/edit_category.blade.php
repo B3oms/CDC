@@ -4,7 +4,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Edit — {{ $category->name }}</h1>
+    <div class="dash-header-content">
+        <h1>Edit — {{ $category->name }}</h1>
+        <p class="page-description">Update this inventory category.</p>
+    </div>
     <x-back-button href="{{ route('staff.inventory.index') }}" label="Back" />
 </div>
 

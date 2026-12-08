@@ -3,7 +3,10 @@
 
 @section('content')
 <div class="dash-header">
-    <h1>Edit — {{ $user->first_name }} {{ $user->last_name }}</h1>
+    <div class="dash-header-content">
+        <h1>Edit — {{ $user->first_name }} {{ $user->last_name }}</h1>
+        <p class="page-description">Update this staff or partner account.</p>
+    </div>
     <x-back-button href="{{ route('admin.staff.index') }}" label="Back" />
 </div>
 

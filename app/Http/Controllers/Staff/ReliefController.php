@@ -412,4 +412,19 @@ class ReliefController extends Controller
                 ->with('error', 'Failed to generate PDF: ' . $e->getMessage());
         }
     }
+
+    /**
+     * Mark beneficiary as received relief
+     */
+    public function markAsReceived(Request $request, $id)
+    {
+        $reliefEventBeneficiary = \App\Models\ReliefEventBeneficiary::findOrFail($id);
+
+        $reliefEventBeneficiary->update([
+            'received_relief' => $request->received,
+            'received_at' => $request->received ? now() : null,
+        ]);
+
+        return response()->json(['success' => true]);
+    }
 }

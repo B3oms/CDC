@@ -70,7 +70,10 @@
 @section('content')
 <div class="beneficiaries-page">
     <div class="page-header">
-        <h1>Beneficiaries</h1>
+        <div class="dash-header-content">
+            <h1>Beneficiaries</h1>
+            <p class="page-description">View and verify registered beneficiaries.</p>
+        </div>
     </div>
 
     @if(session('success'))
@@ -128,7 +131,34 @@
                 </select>
             </div>
 
-            
+            <div class="filter-group">
+                <label class="filter-label">Indigenous Group</label>
+                <select name="indigenous_group" class="filter-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="">All</option>
+                    <option value="Ifugao" {{ request('indigenous_group') == 'Ifugao' ? 'selected' : '' }}>Ifugao</option>
+                    <option value="Kalinga" {{ request('indigenous_group') == 'Kalinga' ? 'selected' : '' }}>Kalinga</option>
+                    <option value="Itawes" {{ request('indigenous_group') == 'Itawes' ? 'selected' : '' }}>Itawes/Itawit</option>
+                    <option value="Ybanag" {{ request('indigenous_group') == 'Ybanag' ? 'selected' : '' }}>Ybanag/Ibanag</option>
+                    <option value="Gaddang" {{ request('indigenous_group') == 'Gaddang' ? 'selected' : '' }}>Gaddang</option>
+                    <option value="Isneg" {{ request('indigenous_group') == 'Isneg' ? 'selected' : '' }}>Isneg</option>
+                    <option value="Malaweg" {{ request('indigenous_group') == 'Malaweg' ? 'selected' : '' }}>Malaweg</option>
+                    <option value="Yogad" {{ request('indigenous_group') == 'Yogad' ? 'selected' : '' }}>Yogad</option>
+                    <option value="Atta" {{ request('indigenous_group') == 'Atta' ? 'selected' : '' }}>Atta</option>
+                    <option value="Aeta" {{ request('indigenous_group') == 'Aeta' ? 'selected' : '' }}>Aeta</option>
+                    <option value="Other" {{ request('indigenous_group') == 'Other' ? 'selected' : '' }}>Others (specify)</option>
+                    <option value="None" {{ request('indigenous_group') == 'None' ? 'selected' : '' }}>None</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label class="filter-label">PWD Status</label>
+                <select name="is_pwd" class="filter-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="">All</option>
+                    <option value="1" {{ request('is_pwd') == '1' ? 'selected' : '' }}>PWD</option>
+                    <option value="0" {{ request('is_pwd') == '0' ? 'selected' : '' }}>Non-PWD</option>
+                </select>
+            </div>
+
             <div class="filter-actions">
                 <x-pdf-export-dropdown align="left" export-onclick="exportPdf()" />
                 <a href="{{ route('admin.beneficiaries.index') }}" class="btn-filter-reset">

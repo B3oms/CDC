@@ -42,10 +42,16 @@
         .bstat-value { font-size: 14px; font-weight: bold; color: #1a3d1f; }
         .bstat-label { font-size: 8px; color: #6b7280; text-transform: uppercase; }
         .beneficiary-header { font-weight: 600; color: #1a3d1f; font-size: 10px; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.3px; }
-        .beneficiary-list { background-color: #f8f9fa; border: 1px solid #e5e7eb; padding: 8px; }
-        .beneficiary-item { padding: 3px 0; border-bottom: 1px solid #e5e7eb; font-size: 10px; }
-        .beneficiary-name { font-weight: 500; color: #1f2937; }
-        .beneficiary-contact { color: #6b7280; font-size: 9px; }
+        .beneficiary-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9px; }
+        .beneficiary-table th { background-color: #1a3d1f; color: white; padding: 6px 4px; text-align: left; font-weight: 600; text-transform: uppercase; font-size: 8px; }
+        .beneficiary-table td { padding: 5px 4px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+        .beneficiary-table tr:nth-child(even) { background-color: #f9fafb; }
+        .received-yes { color: #10b981; font-weight: bold; }
+        .received-no { color: #ef4444; font-weight: bold; }
+        .vulnerability-badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 8px; font-weight: 600; text-transform: capitalize; }
+        .vuln-high { background-color: #fef2f2; color: #dc2626; }
+        .vuln-medium { background-color: #fef3c7; color: #92400e; }
+        .vuln-low { background-color: #d1fae5; color: #065f46; }
         .no-data { color: #9ca3af; font-style: italic; text-align: center; padding: 12px; background-color: #f9fafb; border: 1px dashed #d1d5db; font-size: 10px; }
         .footer { margin-top: 30px; padding-top: 10px; border-top: 2px solid #dee2e6; text-align: center; color: #9ca3af; font-size: 9px; }
     </style>
@@ -106,7 +112,7 @@
     </div>
 
     <div class="section">
-        <h2 class="section-title">Coverage Areas & Beneficiaries</h2>
+        <h2 class="section-title">Coverage Areas</h2>
         @if($event->eventBarangays->count() > 0)
             <table class="barangay-tbl">
                 @foreach($event->eventBarangays->chunk(2) as $chunk)
@@ -123,25 +129,6 @@
                                     <td><div class="bstat-cell"><div class="bstat-value">{{ $eventBarangay->actual_beneficiaries ?? 'N/A' }}</div><div class="bstat-label">Actual</div></div></td>
                                 </tr>
                             </table>
-                            @php $barangayBeneficiaries = $event->beneficiaries->where('barangay_id', $eventBarangay->barangay_id); @endphp
-                            @if($barangayBeneficiaries->count() > 0)
-                            <div>
-                                <div class="beneficiary-header">Beneficiary List ({{ $barangayBeneficiaries->count() }})</div>
-                                <div class="beneficiary-list">
-                                    @foreach($barangayBeneficiaries as $reliefEventBeneficiary)
-                                        @php $beneficiary = $reliefEventBeneficiary->beneficiary @endphp
-                                        @if($beneficiary)
-                                        <div class="beneficiary-item">
-                                            <span class="beneficiary-name">{{ $beneficiary->first_name }} {{ $beneficiary->last_name }}</span>
-                                            @if($beneficiary->contact_number)<span class="beneficiary-contact"> &bull; {{ $beneficiary->contact_number }}</span>@endif
-                                        </div>
-                                        @endif
-                                    @endforeach
-                                </div>
-                            </div>
-                            @else
-                            <div class="no-data">No beneficiaries recorded for this area</div>
-                            @endif
                         </div>
                     </td>
                     @endforeach
@@ -151,6 +138,47 @@
             </table>
         @else
             <div class="no-data">No coverage areas assigned to this event</div>
+        @endif
+    </div>
+
+    <div class="section">
+        <h2 class="section-title">Beneficiary List ({{ $event->beneficiaries->count() }})</h2>
+        @if($event->beneficiaries->count() > 0)
+            <table class="beneficiary-table">
+                <thead>
+                    <tr>
+                        <th style="width: 8%;">Received</th>
+                        <th style="width: 30%;">Name</th>
+                        <th style="width: 12%;">Gender</th>
+                        <th style="width: 25%;">Barangay</th>
+                        <th style="width: 10%;">Family Size</th>
+                        <th style="width: 15%;">Vulnerability</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($event->beneficiaries as $reliefEventBeneficiary)
+                        @php $beneficiary = $reliefEventBeneficiary->beneficiary @endphp
+                        @if($beneficiary)
+                        <tr>
+                            <td class="{{ $reliefEventBeneficiary->received_relief ? 'received-yes' : 'received-no' }}">
+                                {{ $reliefEventBeneficiary->received_relief ? '✓' : '✗' }}
+                            </td>
+                            <td>{{ $beneficiary->first_name }} {{ $beneficiary->last_name }}</td>
+                            <td>{{ $beneficiary->gender ?? 'N/A' }}</td>
+                            <td>{{ $beneficiary->barangay->name ?? 'N/A' }}</td>
+                            <td>{{ $beneficiary->family_size }}</td>
+                            <td>
+                                <span class="vulnerability-badge vuln-{{ strtolower($beneficiary->vulnerability_level ?? 'medium') }}">
+                                    {{ $beneficiary->vulnerability_level ?? 'Medium' }}
+                                </span>
+                            </td>
+                        </tr>
+                        @endif
+                    @endforeach
+                </tbody>
+            </table>
+        @else
+            <div class="no-data">No beneficiaries recorded for this event</div>
         @endif
     </div>
 

@@ -11,6 +11,7 @@
             <span>Add Subcategory</span>
         </div>
         <h1>Add Subcategory</h1>
+        <p class="page-description">Add a subcategory under this inventory group.</p>
     </div>
     <x-back-button href="{{ route('staff.inventory.category.show', $category->id) }}" label="Back" />
 </div>

@@ -185,18 +185,13 @@ class DashboardController extends Controller
         $totalInventoryItems = Item::count();
 
         // inventory.quantity - Get both count and specific items
-        $lowStockItems = Inventory::where('quantity', '<=', 100)
+        $lowStockItems = Inventory::available()
+            ->where('quantity', '<=', 100)
             ->with('item.subcategory.category')
             ->get();
         $lowStockCount = $lowStockItems->count();
 
-        // inventory.expiration_date - Get both count and specific items
-        $expiringItems = Inventory::whereNotNull('expiration_date')
-            ->whereDate(
-                'expiration_date',
-                '<=',
-                now()->addDays(30)
-            )
+        $expiringItems = Inventory::expiringWithin(30)
             ->with('item.subcategory.category')
             ->get();
         $expiringCount = $expiringItems->count();
@@ -258,10 +253,9 @@ class DashboardController extends Controller
             'totalDistributions' => ReliefEvent::count(),
             'verifiedBeneficiaries' => Beneficiary::where('is_verified', true)->count(),
             'totalInventoryItems' => Item::count(),
-            'lowStockItems' => Inventory::where('quantity', '<=', 100)->count(),
-            'expiringItems' => Item::where('expiration_date', '<=', now()->addDays(30))->count(),
+            'lowStockItems' => Inventory::available()->where('quantity', '<=', 100)->count(),
+            'expiringItems' => Inventory::expiringWithin(30)->count(),
             'activeStaff' => User::whereHas('role', function($q) { $q->where('name', 'Staff'); })->count(),
-            'pendingLocations' => \App\Models\Municipality::pending()->count(),
             'activePartners' => User::whereHas('role', function($q) { $q->where('name', 'Barangay Partner'); })->where('status', 'active')->count(),
             'lastUpdated' => now()->format('M d, Y H:i:s')
         ];
