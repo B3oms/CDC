@@ -16,8 +16,7 @@ return new class extends SafeMigration
         $table->integer('children_count')->default(0)->after('has_senior');
         $table->integer('criteria_met')->default(0)->after('children_count');
         $table->text('interview_notes')->nullable()->after('criteria_met');
-        $table->foreignId('interviewed_by')->nullable()
-        ->constrained('users')->onDelete('set null')
+        $table->unsignedBigInteger('interviewed_by')->nullable()
         ->after('interview_notes');
         $table->timestamp('interviewed_at')->nullable()->after('interviewed_by');
     }

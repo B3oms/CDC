@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('beneficiaries', function (Blueprint $table) {
-            $table->string('occupation')->nullable()->after('address');
-        });
+        if (!Schema::hasColumn('beneficiaries', 'occupation')) {
+            Schema::table('beneficiaries', function (Blueprint $table) {
+                $table->string('occupation')->nullable()->after('address');
+            });
+        }
     }
 
     /**
@@ -21,8 +23,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('beneficiaries', function (Blueprint $table) {
-            $table->dropColumn('occupation');
-        });
+        if (Schema::hasColumn('beneficiaries', 'occupation')) {
+            Schema::table('beneficiaries', function (Blueprint $table) {
+                $table->dropColumn('occupation');
+            });
+        }
     }
 };

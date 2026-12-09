@@ -12,11 +12,21 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('beneficiaries', function (Blueprint $table) {
-            $table->string('other_indigenous_group')->nullable()->after('indigenous_group');
-            $table->boolean('is_solo_parent')->default(false)->after('has_senior');
-            $table->integer('house_stories')->nullable()->after('pwd_type');
-            $table->enum('house_materials', ['light', 'salvage', 'concrete'])->nullable()->after('house_stories');
-            $table->text('house_description')->nullable()->after('house_materials');
+            if (!Schema::hasColumn('beneficiaries', 'other_indigenous_group')) {
+                $table->string('other_indigenous_group')->nullable()->after('indigenous_group');
+            }
+            if (!Schema::hasColumn('beneficiaries', 'is_solo_parent')) {
+                $table->boolean('is_solo_parent')->default(false)->after('has_senior');
+            }
+            if (!Schema::hasColumn('beneficiaries', 'house_stories')) {
+                $table->integer('house_stories')->nullable()->after('pwd_type');
+            }
+            if (!Schema::hasColumn('beneficiaries', 'house_materials')) {
+                $table->enum('house_materials', ['light', 'salvage', 'concrete'])->nullable()->after('house_stories');
+            }
+            if (!Schema::hasColumn('beneficiaries', 'house_description')) {
+                $table->text('house_description')->nullable()->after('house_materials');
+            }
         });
     }
 
@@ -25,8 +35,13 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('beneficiaries', function (Blueprint $table) {
-            $table->dropColumn(['other_indigenous_group', 'is_solo_parent', 'house_stories', 'house_materials', 'house_description']);
-        });
+        $columns = ['other_indigenous_group', 'is_solo_parent', 'house_stories', 'house_materials', 'house_description'];
+        $existing = array_filter($columns, fn ($column) => Schema::hasColumn('beneficiaries', $column));
+
+        if (!empty($existing)) {
+            Schema::table('beneficiaries', function (Blueprint $table) use ($existing) {
+                $table->dropColumn(array_values($existing));
+            });
+        }
     }
 };

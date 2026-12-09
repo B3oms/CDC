@@ -13,7 +13,7 @@ return new class extends SafeMigration
     protected function columns($table): void
     {
         $table->id();
-        $table->foreignId('category_id')->constrained('categories')->onDelete('cascade');
+        $table->unsignedBigInteger('category_id');
         $table->string('name', 100);
         $table->text('description')->nullable();
         $table->string('image', 255)->nullable();

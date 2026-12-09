@@ -13,10 +13,10 @@ return new class extends SafeMigration
     protected function columns($table): void
     {
         $table->id();
-        $table->foreignId('evacuation_center_id')->constrained('evacuation_centers')->onDelete('cascade');
-        $table->foreignId('calamity_id')->constrained('calamities')->onDelete('cascade');
-        $table->foreignId('barangay_id')->constrained('barangays')->onDelete('cascade');
-        $table->foreignId('reported_by')->constrained('users')->onDelete('cascade');
+        $table->unsignedBigInteger('evacuation_center_id');
+        $table->unsignedBigInteger('calamity_id');
+        $table->unsignedBigInteger('barangay_id');
+        $table->unsignedBigInteger('reported_by');
         $table->integer('household_count')->default(0);
         $table->integer('evacuee_count')->default(0);
         $table->enum('severity_level', ['1', '2', '3', '4', '5'])->default('1');

@@ -13,9 +13,13 @@ return new class extends Migration
     {
         Schema::table('beneficiaries', function (Blueprint $table) {
             // Drop the old boolean field
-            $table->dropColumn('is_indigenous');
+            if (Schema::hasColumn('beneficiaries', 'is_indigenous')) {
+                $table->dropColumn('is_indigenous');
+            }
             // Add new string field for indigenous group
-            $table->string('indigenous_group')->nullable()->after('is_4ps_member');
+            if (!Schema::hasColumn('beneficiaries', 'indigenous_group')) {
+                $table->string('indigenous_group')->nullable()->after('is_4ps_member');
+            }
         });
     }
 
@@ -26,9 +30,13 @@ return new class extends Migration
     {
         Schema::table('beneficiaries', function (Blueprint $table) {
             // Drop the new string field
-            $table->dropColumn('indigenous_group');
+            if (Schema::hasColumn('beneficiaries', 'indigenous_group')) {
+                $table->dropColumn('indigenous_group');
+            }
             // Restore the old boolean field
-            $table->tinyInteger('is_indigenous')->nullable()->after('is_4ps_member')->comment('0=No, 1=Yes');
+            if (!Schema::hasColumn('beneficiaries', 'is_indigenous')) {
+                $table->tinyInteger('is_indigenous')->nullable()->after('is_4ps_member')->comment('0=No, 1=Yes');
+            }
         });
     }
 };

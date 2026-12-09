@@ -55,16 +55,16 @@ return new class extends Migration
                     break;
 
                 case 'evacuation_centers':
-                    $table->foreignId('calamity_id')->constrained('calamities')->onDelete('cascade');
-                    $table->foreignId('barangay_id')->constrained('barangays')->onDelete('cascade');
+                    $table->unsignedBigInteger('calamity_id');
+                    $table->unsignedBigInteger('barangay_id');
                     $table->string('venue', 255);
                     $table->string('location', 255);
                     $table->timestamps();
                     break;
 
                 case 'evacuation_reports':
-                    $table->foreignId('evacuation_center_id')->constrained('evacuation_centers')->onDelete('cascade');
-                    $table->foreignId('reported_by')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('evacuation_center_id');
+                    $table->unsignedBigInteger('reported_by');
                     $table->date('report_date');
                     $table->integer('families_count');
                     $table->integer('individuals_count');
@@ -76,43 +76,43 @@ return new class extends Migration
                     $table->string('event_name');
                     $table->date('event_date');
                     $table->string('venue');
-                    $table->foreignId('calamity_id')->constrained('calamities')->onDelete('cascade');
-                    $table->foreignId('organizer_id')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('calamity_id');
+                    $table->unsignedBigInteger('organizer_id');
                     $table->text('description')->nullable();
                     $table->timestamps();
                     break;
 
                 case 'relief_event_barangays':
-                    $table->foreignId('relief_event_id')->constrained('relief_events')->onDelete('cascade');
-                    $table->foreignId('barangay_id')->constrained('barangays')->onDelete('cascade');
+                    $table->unsignedBigInteger('relief_event_id');
+                    $table->unsignedBigInteger('barangay_id');
                     $table->timestamps();
                     break;
 
                 case 'relief_event_facilitators':
-                    $table->foreignId('relief_event_id')->constrained('relief_events')->onDelete('cascade');
-                    $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('relief_event_id');
+                    $table->unsignedBigInteger('user_id');
                     $table->string('role');
                     $table->timestamps();
                     break;
 
                 case 'relief_event_beneficiaries':
-                    $table->foreignId('relief_event_id')->constrained('relief_events')->onDelete('cascade');
-                    $table->foreignId('beneficiary_id')->constrained('beneficiaries')->onDelete('cascade');
+                    $table->unsignedBigInteger('relief_event_id');
+                    $table->unsignedBigInteger('beneficiary_id');
                     $table->date('distribution_date')->nullable();
                     $table->string('status')->default('pending');
                     $table->timestamps();
                     break;
 
                 case 'subcategories':
-                    $table->foreignId('category_id')->constrained('categories')->onDelete('cascade');
+                    $table->unsignedBigInteger('category_id');
                     $table->string('name');
                     $table->string('description')->nullable();
                     $table->timestamps();
                     break;
 
                 case 'recommended_beneficiaries':
-                    $table->foreignId('beneficiary_id')->constrained('beneficiaries')->onDelete('cascade');
-                    $table->foreignId('recommended_by')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('beneficiary_id');
+                    $table->unsignedBigInteger('recommended_by');
                     $table->text('reason');
                     $table->date('recommendation_date');
                     $table->string('status')->default('pending');
@@ -127,8 +127,8 @@ return new class extends Migration
                     break;
 
                 case 'municipality_requests':
-                    $table->foreignId('municipality_id')->constrained('municipalities')->onDelete('cascade');
-                    $table->foreignId('requested_by')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('municipality_id');
+                    $table->unsignedBigInteger('requested_by');
                     $table->string('request_type');
                     $table->text('details');
                     $table->string('status')->default('pending');
@@ -136,8 +136,8 @@ return new class extends Migration
                     break;
 
                 case 'barangay_requests':
-                    $table->foreignId('barangay_id')->constrained('barangays')->onDelete('cascade');
-                    $table->foreignId('requested_by')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('barangay_id');
+                    $table->unsignedBigInteger('requested_by');
                     $table->string('request_type');
                     $table->text('details');
                     $table->string('status')->default('pending');
@@ -145,7 +145,7 @@ return new class extends Migration
                     break;
 
                 case 'location_requests':
-                    $table->foreignId('requested_by')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('requested_by');
                     $table->string('location_type');
                     $table->string('name');
                     $table->string('region');
@@ -158,7 +158,7 @@ return new class extends Migration
                     break;
 
                 case 'notifications':
-                    $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                    $table->unsignedBigInteger('user_id');
                     $table->string('title');
                     $table->text('message');
                     $table->string('type');
@@ -230,7 +230,7 @@ return new class extends Migration
             
             if (!in_array('verified_by', $columns)) {
                 Schema::table('beneficiaries', function (Blueprint $table) {
-                    $table->foreignId('verified_by')->nullable()->constrained('users')->onDelete('set null');
+                    $table->unsignedBigInteger('verified_by')->nullable();
                 });
             }
             
@@ -297,7 +297,7 @@ return new class extends Migration
             
             if (!in_array('subcategory_id', $columns)) {
                 Schema::table('items', function (Blueprint $table) {
-                    $table->foreignId('subcategory_id')->nullable()->constrained('subcategories')->onDelete('set null');
+                    $table->unsignedBigInteger('subcategory_id')->nullable();
                 });
             }
             

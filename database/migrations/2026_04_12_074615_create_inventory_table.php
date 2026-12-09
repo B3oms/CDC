@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('inventory', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('item_id')->constrained('items')->onDelete('cascade');
+            $table->unsignedBigInteger('item_id');
             $table->integer('quantity')->default(0);
             $table->date('expiration_date')->nullable();
             $table->string('box_code')->nullable();

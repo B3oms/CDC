@@ -17,8 +17,8 @@ return new class extends SafeMigration
         $table->date('date');
         $table->string('venue', 255);
         $table->enum('status', ['Upcoming', 'Ongoing', 'Done'])->default('Upcoming');
-        $table->foreignId('calamity_id')->nullable()->constrained('calamities')->onDelete('set null');
-        $table->foreignId('created_by')->nullable()->constrained('users')->onDelete('set null');
+        $table->unsignedBigInteger('calamity_id')->nullable();
+        $table->unsignedBigInteger('created_by')->nullable();
         $table->timestamps();
     }
 };

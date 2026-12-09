@@ -8,15 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('recommended_beneficiaries', function (Blueprint $table) {
-            $table->string('suffix', 20)->nullable()->after('last_name');
-        });
+        if (!Schema::hasColumn('recommended_beneficiaries', 'suffix')) {
+            Schema::table('recommended_beneficiaries', function (Blueprint $table) {
+                $table->string('suffix', 20)->nullable()->after('last_name');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('recommended_beneficiaries', function (Blueprint $table) {
-            $table->dropColumn('suffix');
-        });
+        if (Schema::hasColumn('recommended_beneficiaries', 'suffix')) {
+            Schema::table('recommended_beneficiaries', function (Blueprint $table) {
+                $table->dropColumn('suffix');
+            });
+        }
     }
 };

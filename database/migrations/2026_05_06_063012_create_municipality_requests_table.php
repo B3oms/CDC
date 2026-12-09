@@ -13,11 +13,11 @@ return new class extends SafeMigration
     protected function columns($table): void
     {
         $table->id();
-        $table->foreignId('requested_by')->constrained('users')->onDelete('cascade');
+        $table->unsignedBigInteger('requested_by');
         $table->string('name');
         $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
         $table->text('remarks')->nullable();
-        $table->foreignId('approved_by')->nullable()->constrained('users')->onDelete('set null');
+        $table->unsignedBigInteger('approved_by')->nullable();
         $table->timestamp('approved_at')->nullable();
         $table->text('rejection_reason')->nullable();
         $table->timestamps();

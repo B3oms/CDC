@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('beneficiaries', function (Blueprint $table) {
             $table->id();
             $table->string('unique_id', 20)->unique()->comment('Random unique beneficiary ID');
-            $table->foreignId('user_id')->nullable()->constrained('users')->onDelete('set null');
-            $table->foreignId('barangay_id')->nullable()->constrained('barangays')->onDelete('set null');
+            $table->unsignedBigInteger('user_id')->nullable();
+            $table->unsignedBigInteger('barangay_id')->nullable();
             $table->string('first_name');
             $table->string('middle_name')->nullable();
             $table->string('last_name');
@@ -52,7 +52,7 @@ return new class extends Migration
             $table->string('status')->default('pending');
             $table->date('rejection_date')->nullable();
             $table->date('scheduled_deletion_date')->nullable();
-            $table->foreignId('interviewed_by')->nullable()->constrained('users')->onDelete('set null');
+            $table->unsignedBigInteger('interviewed_by')->nullable();
             $table->timestamp('interviewed_at')->nullable();
             $table->timestamps();
         });

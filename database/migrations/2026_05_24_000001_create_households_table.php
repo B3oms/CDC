@@ -11,8 +11,8 @@ return new class extends Migration
         if (!Schema::hasTable('households')) {
             Schema::create('households', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('barangay_id')->constrained('barangays')->onDelete('cascade');
-            $table->foreignId('created_by')->constrained('users')->onDelete('cascade');
+            $table->unsignedBigInteger('barangay_id');
+            $table->unsignedBigInteger('created_by');
             $table->string('head_of_household');
             $table->integer('age');
             $table->string('sex');

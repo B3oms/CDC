@@ -13,8 +13,8 @@ return new class extends SafeMigration
     protected function columns($table): void
     {
         $table->id();
-        $table->foreignId('calamity_id')->constrained()->cascadeOnDelete();
-        $table->foreignId('barangay_id')->constrained()->cascadeOnDelete();
+        $table->unsignedBigInteger('calamity_id');
+        $table->unsignedBigInteger('barangay_id');
         $table->timestamps();
     }
 };

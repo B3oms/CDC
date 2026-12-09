@@ -13,9 +13,9 @@ return new class extends SafeMigration
     protected function columns($table): void
     {
         $table->id();
-        $table->foreignId('relief_event_id')->constrained('relief_events')->onDelete('cascade');
-        $table->foreignId('barangay_id')->constrained('barangays')->onDelete('cascade');
-        $table->foreignId('municipality_id')->constrained('municipalities')->onDelete('cascade');
+        $table->unsignedBigInteger('relief_event_id');
+        $table->unsignedBigInteger('barangay_id');
+        $table->unsignedBigInteger('municipality_id');
         $table->timestamps();
         $table->unique(['relief_event_id', 'barangay_id']);
     }

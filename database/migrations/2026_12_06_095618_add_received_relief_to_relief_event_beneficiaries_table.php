@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('relief_event_beneficiaries', function (Blueprint $table) {
-            $table->boolean('received_relief')->default(false)->after('beneficiary_id');
-            $table->timestamp('received_at')->nullable()->after('received_relief');
+            if (!Schema::hasColumn('relief_event_beneficiaries', 'received_relief')) {
+                $table->boolean('received_relief')->default(false)->after('beneficiary_id');
+            }
+            if (!Schema::hasColumn('relief_event_beneficiaries', 'received_at')) {
+                $table->timestamp('received_at')->nullable()->after('received_relief');
+            }
         });
     }
 
@@ -22,8 +26,13 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('relief_event_beneficiaries', function (Blueprint $table) {
-            $table->dropColumn(['received_relief', 'received_at']);
-        });
+        $columns = ['received_relief', 'received_at'];
+        $existing = array_filter($columns, fn ($column) => Schema::hasColumn('relief_event_beneficiaries', $column));
+
+        if (!empty($existing)) {
+            Schema::table('relief_event_beneficiaries', function (Blueprint $table) use ($existing) {
+                $table->dropColumn(array_values($existing));
+            });
+        }
     }
 };

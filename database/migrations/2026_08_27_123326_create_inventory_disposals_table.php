@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('inventory_disposals', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('inventory_id')->constrained('inventory')->onDelete('cascade');
+            $table->unsignedBigInteger('inventory_id');
             $table->enum('disposal_type', ['throw', 'others']);
             $table->text('other_description')->nullable();
             $table->integer('quantity_disposed');
-            $table->foreignId('disposed_by')->constrained('users')->onDelete('cascade');
+            $table->unsignedBigInteger('disposed_by');
             $table->timestamp('disposed_at');
             $table->timestamps();
         });

@@ -22,8 +22,8 @@ return new class extends Migration
         // Create households table with correct structure
         Schema::create('households', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('barangay_id')->constrained('barangays')->onDelete('cascade');
-            $table->foreignId('created_by')->constrained('users')->onDelete('cascade');
+            $table->unsignedBigInteger('barangay_id');
+            $table->unsignedBigInteger('created_by');
             $table->string('head_of_household');
             $table->integer('age');
             $table->string('sex');
@@ -40,7 +40,7 @@ return new class extends Migration
         // Create household_members table with correct structure
         Schema::create('household_members', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('household_id')->constrained('households')->onDelete('cascade');
+            $table->unsignedBigInteger('household_id');
             $table->string('name');
             $table->integer('age');
             $table->string('sex');

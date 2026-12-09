@@ -12,10 +12,8 @@ return new class extends SafeMigration
 
     protected function columns($table): void
     {
-        $table->foreignId('subcategory_id')
+        $table->unsignedBigInteger('subcategory_id')
         ->nullable()
-        ->after('category_id')
-        ->constrained('subcategories')
-        ->onDelete('set null');
+        ->after('category_id');
     }
 };

@@ -13,7 +13,7 @@ return new class extends SafeMigration
     protected function columns($table): void
     {
         $table->id();
-        $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+        $table->unsignedBigInteger('user_id');
         $table->string('type'); // portal_open, barangay_report, inventory_addition, beneficiary_addition, event_creation, location_request_approved, location_request_rejected
         $table->string('title');
         $table->text('message');

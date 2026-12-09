@@ -12,8 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('beneficiaries', function (Blueprint $table) {
-            $table->boolean('mother_deceased')->default(false)->after('mother_birthdate');
-            $table->boolean('father_deceased')->default(false)->after('father_birthdate');
+            if (!Schema::hasColumn('beneficiaries', 'mother_deceased')) {
+                $table->boolean('mother_deceased')->default(false)->after('mother_birthdate');
+            }
+            if (!Schema::hasColumn('beneficiaries', 'father_deceased')) {
+                $table->boolean('father_deceased')->default(false)->after('father_birthdate');
+            }
         });
     }
 
@@ -22,8 +26,13 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('beneficiaries', function (Blueprint $table) {
-            $table->dropColumn(['mother_deceased', 'father_deceased']);
-        });
+        $columns = ['mother_deceased', 'father_deceased'];
+        $existing = array_filter($columns, fn ($column) => Schema::hasColumn('beneficiaries', $column));
+
+        if (!empty($existing)) {
+            Schema::table('beneficiaries', function (Blueprint $table) use ($existing) {
+                $table->dropColumn(array_values($existing));
+            });
+        }
     }
 };

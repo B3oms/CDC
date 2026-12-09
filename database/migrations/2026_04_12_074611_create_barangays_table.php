@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('barangays', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('municipality_id')->nullable()->constrained('municipalities')->onDelete('cascade');
+            $table->unsignedBigInteger('municipality_id')->nullable();
             $table->string('name');
             $table->timestamps();
         });

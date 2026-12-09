@@ -8,15 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('inventory', function (Blueprint $table) {
-            $table->string('box_code')->nullable()->after('expiration_date');
-        });
+        if (!Schema::hasColumn('inventory', 'box_code')) {
+            Schema::table('inventory', function (Blueprint $table) {
+                $table->string('box_code')->nullable()->after('expiration_date');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('inventory', function (Blueprint $table) {
-            $table->dropColumn('box_code');
-        });
+        if (Schema::hasColumn('inventory', 'box_code')) {
+            Schema::table('inventory', function (Blueprint $table) {
+                $table->dropColumn('box_code');
+            });
+        }
     }
 };

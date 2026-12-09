@@ -20,9 +20,6 @@ return new class extends Migration
                 
                 // Rename the column from household_request_id to household_id
                 $table->renameColumn('household_request_id', 'household_id');
-                
-                // Add the new foreign key constraint
-                $table->foreign('household_id')->constrained('households')->onDelete('cascade');
             }
             
             // Add the missing relationship_to_head column if it doesn't exist
@@ -46,15 +43,6 @@ return new class extends Migration
                 
                 // Rename back to household_request_id
                 $table->renameColumn('household_id', 'household_request_id');
-                
-                // Add back the old foreign key if the table exists
-                if (Schema::hasTable('household_requests')) {
-                    try {
-                        $table->foreign('household_request_id')->constrained('household_requests')->onDelete('cascade');
-                    } catch (\Exception $e) {
-                        // Table or constraint doesn't exist, continue
-                    }
-                }
             }
             
             // Drop the relationship_to_head column if it exists

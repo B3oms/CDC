@@ -49,7 +49,7 @@ abstract class SafeMigration extends Migration
         try {
             // For each common column type, check and add if missing
             $this->safeAddMissingColumns($table, $blueprint, $existingColumns);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             // If any error occurs, log it and continue
             // This prevents migration failures
             error_log("SafeMigration error for table $table: " . $e->getMessage());
@@ -64,7 +64,7 @@ abstract class SafeMigration extends Migration
         // Call the columns method to capture all column definitions
         try {
             $this->columns($mockBlueprint);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             // If the columns method fails, we'll skip the safe column addition
             error_log("SafeMigration columns method failed for table $table: " . $e->getMessage());
             return;
@@ -101,6 +101,12 @@ abstract class SafeMigration extends Migration
             public function foreignId($name)
             {
                 $this->capturedColumns[] = ['type' => 'foreignId', 'name' => $name, 'parameters' => []];
+                return $this;
+            }
+
+            public function unsignedBigInteger($name)
+            {
+                $this->capturedColumns[] = ['type' => 'unsignedBigInteger', 'name' => $name, 'parameters' => []];
                 return $this;
             }
             
@@ -172,11 +178,14 @@ abstract class SafeMigration extends Migration
                 case 'foreignId':
                     $blueprint->foreignId($column['name']);
                     break;
+                case 'unsignedBigInteger':
+                    $blueprint->unsignedBigInteger($column['name']);
+                    break;
                 case 'timestamps':
                     $blueprint->timestamps();
                     break;
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             // Log the error but don't fail the migration
             error_log("Failed to add column {$column['name']}: " . $e->getMessage());
         }
