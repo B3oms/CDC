@@ -45,6 +45,9 @@
         <div class="empty-icon"><i class="fas fa-map-marked-alt"></i></div>
         <h3>No locations in the system yet</h3>
         <p>Add municipalities and barangays to get started.</p>
+        <button type="button" class="btn-add-location" onclick="openMunicipalityModal()" style="margin-top: 1rem;">
+            <i class="fas fa-plus"></i> Add Municipality
+        </button>
     </div>
 @else
 
@@ -209,6 +212,7 @@
             <p>Approve pending requests to add locations to the system.</p>
         </div>
     @endif
+@endif
 
 {{-- Municipality Modal --}}
 <div id="municipalityModal" class="modal" style="display: none;">
@@ -370,8 +374,6 @@ window.onclick = function(event) {
 }
 </script>
 @endpush
-
-@endif
 
 @push('styles')
 <style>
